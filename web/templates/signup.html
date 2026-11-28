@@ -5,6 +5,7 @@
   <h1>Daftar akun cabang</h1>
   <p>Gunakan nama cabang tempat Anda bekerja. Anda bisa masuk setelah admin menyetujui pendaftaran.</p>
   {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+  {% if signup_token %}
   <form method="post" action="{{ url_for('accounts.signup') }}">
     <input type="hidden" name="signup_token" value="{{ signup_token }}">
     <label class="form-label" for="signup-username">Nama pengguna</label>
@@ -17,6 +18,9 @@
     <input class="form-control" id="signup-confirm" name="confirm_password" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required>
     <button class="btn btn-primary mt-4" type="submit">Kirim pendaftaran</button>
   </form>
+  {% else %}
+  <a class="btn btn-primary" href="{{ url_for('accounts.signup') }}">Buka formulir baru</a>
+  {% endif %}
   <p class="mt-4 mb-0">Sudah punya akun? <a href="{{ url_for('accounts.login') }}">Masuk</a></p>
 </div>
 {% endblock %}

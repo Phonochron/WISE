@@ -145,7 +145,10 @@ class OperationalAccessTests(unittest.TestCase):
             token = session["signup_token"]
         data = {"signup_token": token, "username": "newstaff", "branch": "Jakarta",
                 "password": "chosen-password-2026", "confirm_password": "chosen-password-2026"}
-        self.assertEqual(self.client.post("/signup", data={**data, "signup_token": "bad"}).status_code, 400)
+        rejected = self.client.post("/signup", data={**data, "signup_token": "bad"})
+        self.assertEqual(rejected.status_code, 400)
+        self.assertIn(b"Buka formulir baru", rejected.data)
+        self.assertNotIn(b'<form method="post" action="/signup">', rejected.data)
         self.assertEqual(self.client.post("/signup", data={**data, "confirm_password": "different"}).status_code, 400)
         self.assertEqual(self.client.post("/signup", data=data).location, "/login?registered=1")
         self.assertIsNone(get_user_by_name(self.db, "newstaff"))

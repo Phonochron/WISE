@@ -62,8 +62,15 @@ def signup():
         session["signup_token"] = secrets.token_urlsafe(32)
         return render_template("signup.html", signup_token=session["signup_token"])
     token = request.form.get("signup_token", "")
-    if not token or not secrets.compare_digest(token, session.get("signup_token", "")):
-        abort(400)
+    session_token = session.get("signup_token", "")
+    if not token or not secrets.compare_digest(token, session_token):
+        current_app.logger.warning(
+            "signup rejected: session_cookie_present=%s session_token_present=%s form_token_present=%s",
+            current_app.config["SESSION_COOKIE_NAME"] in request.cookies,
+            bool(session_token),
+            bool(token),
+        )
+        return render_template("signup.html", error="Sesi pendaftaran tidak valid. Buka formulir baru untuk mencoba lagi."), 400
     key = "signup:" + client_rate_key()
     attempts, lock = current_app.extensions["wise_auth_attempts"]
     now = time.monotonic()
