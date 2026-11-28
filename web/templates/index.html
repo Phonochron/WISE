@@ -4,67 +4,77 @@
 {% block content %}
 <section class="home-hero" aria-labelledby="hero-title">
   <div class="home-hero-copy">
-    <span class="eyebrow"><span class="eyebrow-dot"></span> WASTE INTELLIGENCE FOR RETAIL</span>
-    <h1 id="hero-title">Kenali risiko stok <span>sebelum menjadi limbah.</span></h1>
-    <p class="hero-description">WISE AI membantu tim retail membaca data stok dan penjualan, menemukan produk yang perlu perhatian, lalu meninjau rekomendasi tindakan dalam satu tempat.</p>
+    <span class="eyebrow">Untuk tim stok retail</span>
+    <h1 id="hero-title">Kenali stok yang <span>berisiko terbuang.</span></h1>
+    <p class="hero-description">Lihat produk mana yang perlu ditangani lebih dulu. WISE AI membaca data stok dan penjualan, lalu membantu tim Anda meninjau pilihan seperti diskon, pemindahan stok, atau donasi.</p>
     <div class="hero-actions">
+      <a href="#cek-risiko" class="btn btn-primary hero-primary">Cek risiko produk <span aria-hidden="true">↓</span></a>
       {% if config.AUTH_REQUIRED and not g.user %}
-      <a href="{{ url_for('accounts.signup') }}" class="btn btn-primary">Sign up <span aria-hidden="true">↗</span></a>
-      <a href="{{ url_for('accounts.login') }}" class="btn btn-outline-primary">Sign in</a>
+      <a href="{{ url_for('accounts.signup') }}" class="btn hero-secondary">Daftar akun</a>
       {% else %}
-      <a href="{{ url_for('operations.dashboard') }}" class="btn btn-primary">Buka dashboard <span aria-hidden="true">↗</span></a>
-      {% if not config.AUTH_REQUIRED or g.user.role == 'admin' %}<a href="{{ url_for('operations.upload') }}" class="btn btn-outline-primary">Import data stok</a>{% endif %}
+      <a href="{{ url_for('operations.dashboard') }}" class="btn hero-secondary">Buka ringkasan stok <span aria-hidden="true">↗</span></a>
       {% endif %}
     </div>
-    <p class="hero-note">{% if config.AUTH_REQUIRED and not g.user %}Kenali cara kerja WISE AI di sini. Akses data cabang diberikan setelah pendaftaran disetujui admin.{% else %}Mulai dengan dataset contoh, lalu gunakan data Anda sendiri melalui halaman Import data.{% endif %}</p>
+    {% if config.AUTH_REQUIRED and not g.user %}<p class="hero-note">Akses data cabang diberikan setelah akun disetujui admin.</p>{% endif %}
   </div>
-  <div class="hero-visual" aria-label="Alur kerja WISE AI: data, prediksi, dan tindakan">
-    <div class="visual-label">DARI DATA KE KEPUTUSAN</div>
-    <div class="flow-step"><span class="flow-number">01</span><div><strong>Data stok</strong><small>Stok, penjualan, dan masa berlaku</small></div><span class="flow-icon" aria-hidden="true">▦</span></div>
-    <div class="flow-connector" aria-hidden="true"></div>
-    <div class="flow-step"><span class="flow-number">02</span><div><strong>Prediksi risiko</strong><small>Probabilitas dan tingkat prioritas</small></div><span class="flow-icon" aria-hidden="true">◉</span></div>
-    <div class="flow-connector" aria-hidden="true"></div>
-    <div class="flow-step"><span class="flow-number">03</span><div><strong>Rekomendasi</strong><small>Diskon, redistribusi, atau donasi</small></div><span class="flow-icon" aria-hidden="true">↗</span></div>
-    <div class="visual-footnote">Rekomendasi membantu peninjauan. Tindakan tetap diputuskan oleh tim Anda.</div>
-  </div>
+  <div class="hero-visual"><img src="{{ url_for('static', filename='img/retail-stock.jpg') }}" alt="" width="960" height="1200" fetchpriority="high"></div>
 </section>
 
 <section class="feature-section" aria-labelledby="feature-title">
   <div class="section-heading">
-    <div><span class="eyebrow">APA YANG BISA DILAKUKAN</span><h2 id="feature-title">Satu alur untuk memantau produk berisiko.</h2></div>
-    <p>Informasi penting disajikan agar tim dapat menentukan prioritas dari data yang tersedia.</p>
+    <h2 id="feature-title">Dari pemantauan stok ke hasil di toko</h2>
   </div>
   <div class="feature-grid">
-    <article class="feature-card"><span class="feature-icon" aria-hidden="true">01</span><h3>Prediksi per produk</h3><p>Lihat probabilitas dan kategori risiko food waste dari model berdasarkan data stok dan penjualan.</p></article>
-    <article class="feature-card"><span class="feature-icon" aria-hidden="true">02</span><h3>Rekomendasi tindakan</h3><p>Tinjau saran diskon, redistribusi, atau donasi yang dihasilkan dari aturan bisnis awal.</p></article>
-    <article class="feature-card"><span class="feature-icon" aria-hidden="true">03</span><h3>Prioritas &amp; analitik</h3><p>Pantau produk mendekati kedaluwarsa serta perbandingan risiko menurut cabang dan kategori.</p></article>
-    <article class="feature-card"><span class="feature-icon" aria-hidden="true">04</span><h3>Data yang bisa diganti</h3><p>Import CSV atau XLSX, simpan riwayat analisis, dan unduh hasil untuk ditinjau lebih lanjut.</p></article>
+    <article class="feature-card"><h3>Ringkasan stok</h3><p>Lihat produk berisiko tinggi, stok yang segera kedaluwarsa, dan perbandingan risiko per cabang.</p>{% if not config.AUTH_REQUIRED or g.user %}<a href="{{ url_for('operations.dashboard') }}">Lihat ringkasan <span aria-hidden="true">↗</span></a>{% endif %}</article>
+    <article class="feature-card"><h3>Daftar produk</h3><p>Saring menurut cabang, kategori, atau risiko. Buka detail untuk meninjau saran dan mencatat keputusan.</p>{% if not config.AUTH_REQUIRED or g.user %}<a href="{{ url_for('operations.products') }}">Jelajahi produk <span aria-hidden="true">↗</span></a>{% endif %}</article>
+    <article class="feature-card"><h3>Laporan hasil</h3><p>Lihat jumlah unit yang dicatat tim sebagai terjual, didonasikan, dipindahkan, atau terbuang.</p>{% if not config.AUTH_REQUIRED or g.user %}<a href="{{ url_for('operations.reports') }}">Buka laporan <span aria-hidden="true">↗</span></a>{% endif %}</article>
   </div>
 </section>
 
-<section class="demo-section" aria-labelledby="demo-title">
+<section id="cek-risiko" class="demo-section" aria-labelledby="demo-title" tabindex="-1">
   <div class="demo-intro">
-    <span class="eyebrow">COBA PREDIKSI</span>
-    <h2 id="demo-title">Periksa satu produk.</h2>
-    <p>Masukkan delapan nilai yang digunakan model. Hasilnya menampilkan estimasi probabilitas food waste dan kategori risikonya.</p>
-    <div class="demo-guidance"><strong>Cara membaca hasil</strong><p>Semakin tinggi probabilitas, semakin besar prioritas produk untuk ditinjau. Hasil prediksi bukan kepastian bahwa produk akan terbuang.</p></div>
+    <h2 id="demo-title">Cek risiko satu produk</h2>
+    <p>Mulai dari skenario contoh atau masukkan angka stok Anda sendiri untuk memperkirakan kemungkinan produk terbuang.</p>
+    <details class="demo-guidance">
+      <summary>Cara membaca hasil</summary>
+      <p>Gunakan skor untuk menentukan mana yang perlu diperiksa lebih dulu. Pertimbangkan juga kondisi produk dan kebijakan toko saat memilih tindakan.</p>
+    </details>
   </div>
   <div class="card demo-card">
-    <div class="demo-card-header"><h3>Quick demo</h3><span>Semua kolom wajib diisi</span></div>
-    <form id="singlePredictForm" class="demo-form">
-      <div class="form-grid">
-        <div><label for="initial-stock" class="form-label">Stok awal</label><input id="initial-stock" type="number" min="0" step="1" class="form-control" name="Initial_Stock" required></div>
-        <div><label for="sold-quantity" class="form-label">Jumlah terjual</label><input id="sold-quantity" type="number" min="0" step="1" class="form-control" name="Sold_Quantity" required></div>
-        <div><label for="remaining-stock" class="form-label">Sisa stok</label><input id="remaining-stock" type="number" min="0" step="1" class="form-control" name="Remaining_Stock" required></div>
-        <div><label for="expiry-days" class="form-label">Sisa hari berlaku</label><input id="expiry-days" type="number" min="0" step="1" class="form-control" name="Expiry_Days_Left" required></div>
-        <div><label for="product-price" class="form-label">Harga produk</label><input id="product-price" type="number" min="0" step="any" class="form-control" name="Price" required></div>
-        <div><label for="discount" class="form-label">Diskon diterapkan (%)</label><input id="discount" type="number" min="0" max="100" step="any" class="form-control" name="Discount_Applied" value="0" required></div>
-        <div><label for="temperature" class="form-label">Suhu (°C)</label><input id="temperature" type="number" step="any" class="form-control" name="Temperature_(°C)" required></div>
-        <div><label for="avg-sales" class="form-label">Rata-rata penjualan historis</label><input id="avg-sales" type="number" min="0" step="any" class="form-control" name="Historical_Avg_Sales" required></div>
+    <form id="singlePredictForm" class="demo-form" data-predict-url="{{ url_for('api.api_predict') }}">
+      <div class="demo-card-header"><h3>Data stok dan penjualan</h3></div>
+      <div class="demo-presets" role="group" aria-label="Skenario contoh" hidden>
+        <button type="button" class="btn btn-outline-primary btn-sm" data-preset="near-expiry">Hampir kedaluwarsa</button>
+        <button type="button" class="btn btn-outline-primary btn-sm" data-preset="fast-selling">Penjualan lancar</button>
       </div>
-      <button type="submit" class="btn btn-primary demo-submit">Prediksi risiko <span aria-hidden="true">↗</span></button>
-      <div id="singlePredictResult" class="alert mt-3 d-none" role="status" aria-live="polite"></div>
+      <p id="preset-status" class="visually-hidden" role="status"></p>
+      <div class="form-grid">
+        <div><label for="initial-stock" class="form-label">Stok awal (unit)</label><input id="initial-stock" type="number" min="0" step="1" class="form-control" name="Initial_Stock" required></div>
+        <div><label for="sold-quantity" class="form-label">Terjual (unit)</label><input id="sold-quantity" type="number" min="0" step="1" class="form-control" name="Sold_Quantity" required></div>
+        <div><label for="remaining-stock" class="form-label">Sisa stok (unit)</label><input id="remaining-stock" type="number" min="0" step="1" class="form-control" name="Remaining_Stock" required></div>
+        <div><label for="expiry-days" class="form-label">Hari menuju kedaluwarsa</label><input id="expiry-days" type="number" min="0" step="1" class="form-control" name="Expiry_Days_Left" required></div>
+        <div><label for="product-price" class="form-label">Harga per unit (Rp)</label><input id="product-price" type="number" min="0" step="any" class="form-control" name="Price" required></div>
+        <div><label for="discount" class="form-label">Diskon saat ini (%)</label><input id="discount" type="number" min="0" max="100" step="any" class="form-control" name="Discount_Applied" value="0" required></div>
+        <div><label for="temperature" class="form-label">Suhu penyimpanan (°C)</label><input id="temperature" type="number" step="any" class="form-control" name="Temperature_(°C)" required></div>
+        <div><label for="avg-sales" class="form-label">Rata-rata penjualan sebelumnya</label><input id="avg-sales" type="number" min="0" step="any" class="form-control" name="Historical_Avg_Sales" required></div>
+      </div>
+      <div class="demo-actions" hidden>
+        <button type="submit" class="btn btn-primary">Hitung risiko</button>
+        <button type="reset" class="btn btn-outline-primary">Atur ulang</button>
+      </div>
+      <noscript><p class="form-text">Aktifkan JavaScript untuk menghitung risiko di halaman ini.</p></noscript>
+      <div id="singlePredictResult" class="prediction-result" role="status" hidden>
+        <p id="prediction-status" class="prediction-status"></p>
+        <div id="prediction-score-panel" hidden>
+          <div class="prediction-score"><span>Perkiraan kemungkinan terbuang</span><strong id="prediction-score"></strong></div>
+          <meter id="prediction-meter" min="0" max="1" aria-label="Perkiraan kemungkinan produk terbuang"></meter>
+        </div>
+      </div>
     </form>
   </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/prediction.js') }}"></script>
 {% endblock %}

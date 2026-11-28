@@ -1,120 +1,100 @@
 {% extends "base.html" %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}Ringkasan stok{% endblock %}
 
 {% block content %}
-<div class="dashboard-header mb-4">
+<header class="dashboard-header mb-4">
   <div>
-    <span class="eyebrow">RINGKASAN DATA</span>
-    <h1 class="mb-2">Dashboard risiko stok</h1>
+    <h1>Ringkasan stok</h1>
     <p class="dashboard-subtitle mb-0">
-      Prioritaskan produk berisiko dan tinjau performa cabang dari dataset aktif.
+      Temukan produk yang perlu ditangani lebih dulu dan lihat di mana risiko terkumpul.
     </p>
   </div>
-  <div class="dashboard-badge">
-    <span class="pill-label">Total Produk</span>
-    <span class="pill-value">{{ kpis.total_products }}</span>
-    <span class="pill-separator">•</span>
-    <span class="pill-label">Risiko Tinggi</span>
-    <span class="pill-value text-danger">{{ kpis.high_risk_products }}</span>
-  </div>
-</div>
+  <nav class="dashboard-jump" aria-label="Bagian ringkasan stok">
+    <a href="#prioritas">Prioritas</a>
+    <a href="#peringatan">Peringatan</a>
+    <a href="#perbandingan">Perbandingan</a>
+  </nav>
+</header>
 <div class="data-source-banner mb-4">
   <div>
   {% if active_import %}
-    <span class="source-label">DATA AKTIF</span>
-    <strong>{{ active_import.filename }}</strong><span class="source-detail">{{ active_import.row_count }} baris · diimpor {{ active_import.imported_at }} UTC</span>
+    <span class="source-label">Sumber data</span>
+    <strong>{{ active_import.filename }}</strong><span class="source-detail">{{ active_import.row_count }} produk · diimpor {{ active_import.imported_at }} UTC</span>
   {% else %}
-    <span class="source-label">DATA AKTIF</span>
-    <strong>Dataset contoh bawaan</strong><span class="source-detail">Import data Anda untuk analisis yang lebih relevan.</span>
+    <span class="source-label">Sumber data</span>
+    <strong>Dataset contoh bawaan</strong><span class="source-detail">Ringkasan memakai contoh stok sampai data toko diimpor.</span>
   {% endif %}
   </div>
-  {% if not config.AUTH_REQUIRED or g.user.role == 'admin' %}<div class="source-actions"><a href="{{ url_for('operations.upload') }}" class="btn btn-sm btn-outline-primary">Import data</a><a href="{{ url_for('operations.export') }}" class="btn btn-sm btn-primary">Export hasil</a></div>{% endif %}
+  {% if not config.AUTH_REQUIRED or g.user.role == 'admin' %}<div class="source-actions"><a href="{{ url_for('operations.export') }}" class="btn btn-sm btn-outline-primary">Unduh hasil</a><a href="{{ url_for('operations.upload') }}" class="btn btn-sm btn-primary">Impor stok</a></div>{% endif %}
 </div>
 
 <div class="row g-3 mb-3">
   <div class="col-md-4">
-    <div class="card panel-card kpi-card">
-      <div class="panel-card-header">Produk Terpantau</div>
+    <a href="{{ url_for('operations.products') }}" class="card panel-card kpi-card metric-link">
+      <div class="panel-card-header">Produk terpantau <span aria-hidden="true">↗</span></div>
       <div class="panel-card-body kpi-body">
         <div class="kpi-value">{{ kpis.total_products }}</div>
-        <div class="kpi-label">Total produk dalam sistem</div>
+        <div class="kpi-label">Lihat daftar produk</div>
       </div>
-    </div>
+    </a>
   </div>
   <div class="col-md-4">
-    <div class="card panel-card kpi-card">
-      <div class="panel-card-header">Risiko Food Waste Tinggi</div>
+    <a href="{{ url_for('operations.products', risk='High') }}" class="card panel-card kpi-card metric-link metric-priority">
+      <div class="panel-card-header">Berisiko tinggi <span aria-hidden="true">↗</span></div>
       <div class="panel-card-body kpi-body">
         <div class="kpi-value text-danger">{{ kpis.high_risk_products }}</div>
-        <div class="kpi-label">Produk yang perlu perhatian segera</div>
+        <div class="kpi-label">Lihat produk berisiko tinggi</div>
       </div>
-    </div>
+    </a>
   </div>
   <div class="col-md-4">
     <div class="card panel-card kpi-card">
-      <div class="panel-card-header">Total Waste Historis</div>
+      <div class="panel-card-header">Stok terbuang tercatat</div>
       <div class="panel-card-body kpi-body">
         <div class="kpi-value">{{ "%.0f"|format(kpis.total_waste_amount) }}</div>
-        <div class="kpi-label">Akumulasi waste dari data historis</div>
+        <div class="kpi-label">Dari kolom riwayat stok terbuang</div>
       </div>
     </div>
   </div>
 </div>
 
 <div class="row g-3 mb-3 dashboard-focus-row">
-  <div class="col-lg-8">
+  <div class="col-lg-8" id="prioritas" tabindex="-1">
     <div class="card panel-card priority-panel">
-        <div class="panel-card-header">
-        Produk prioritas
-      </div>
+      <h2 class="panel-card-header">Produk prioritas</h2>
       <div class="panel-card-body priority-panel-body">
         <p class="panel-description">
-          Menampilkan {{ critical_products|length }} dari {{ kpis.high_risk_products }} produk berisiko tinggi, diurutkan berdasarkan probabilitas waste.
+          Menampilkan {{ critical_products|length }} dari {{ kpis.high_risk_products }} produk berisiko tinggi, mulai dari skor tertinggi.
           {% if kpis.high_risk_products > critical_products|length %}
           <a href="{{ url_for('operations.products', risk='High') }}">Lihat semua produk berisiko tinggi</a>
           {% endif %}
         </p>
-        <div class="table-responsive priority-table-wrap">
+        <div class="table-responsive priority-table-wrap" tabindex="0" role="region" aria-label="Tabel produk prioritas">
           <table class="table table-striped table-hover align-middle critical-table">
             <thead>
               <tr>
-                <th>ID produk</th>
-                <th>Nama produk</th>
+                <th>Produk</th>
                 <th>Cabang</th>
-                <th>Kategori</th>
-                <th>Risiko</th>
-                <th>Prob. waste</th>
+                <th>Prediksi risiko</th>
                 <th>Sisa stok</th>
-                <th>Sisa hari</th>
-                <th>Diskon</th>
-                <th>Redistribusi</th>
-                <th>Donasi</th>
+                <th>Kedaluwarsa</th>
+                <th>Saran awal</th>
               </tr>
             </thead>
             <tbody>
               {% for p in critical_products %}
               <tr>
-                <td>{{ p.Product_ID }}</td>
-                <td><a class="product-name-link" href="{{ url_for('operations.product_detail', import_id=active_import.id if active_import else 0, row_number=p.row_number) }}">{{ p.Product_Name }}</a></td>
-                <td>{{ p.Branch }}</td>
-                <td>{{ p.Category }}</td>
+                <td><a class="product-name-link" href="{{ url_for('operations.product_detail', import_id=active_import.id if active_import else 0, row_number=p.row_number) }}">{{ p.Product_Name }}</a><span class="product-id">{{ p.Product_ID }}</span></td>
+                <td>{{ p.Branch }}<span class="product-id">{{ p.Category }}</span></td>
                 <td>
-                  <span class="badge
-                    {% if p.risk_level == 'High' %}bg-danger
-                    {% elif p.risk_level == 'Medium' %}bg-warning text-dark
-                    {% else %}bg-success{% endif %}">
-                    {{ {'High': 'Tinggi', 'Medium': 'Sedang', 'Low': 'Rendah'}.get(p.risk_level, p.risk_level) }}
-                  </span>
+                  <span class="badge bg-danger">Tinggi</span> {{ "%.0f"|format(p.waste_proba * 100) }}%
                 </td>
-                <td>{{ "%.0f"|format(p.waste_proba * 100) }}%</td>
                 <td>{{ p.Remaining_Stock }}</td>
-                <td>{{ p.Expiry_Days_Left }}</td>
-                <td>{{ p.action_discount }}%</td>
-                <td>{{ 'Ya' if p.action_redistribute else 'Tidak' }}</td>
-                <td>{{ 'Ya' if p.action_donate else 'Tidak' }}</td>
+                <td>{{ p.Expiry_Days_Left }} hari</td>
+                <td>{% if p.action_discount %}<div>Diskon {{ p.action_discount }}%</div>{% endif %}{% if p.action_redistribute %}<div>Pindahkan stok</div>{% endif %}{% if p.action_donate %}<div>Donasi</div>{% endif %}{% if not (p.action_discount or p.action_redistribute or p.action_donate) %}Lihat detail{% endif %}</td>
               </tr>
               {% endfor %}
-              {% if not critical_products %}<tr><td colspan="11" class="text-center py-4">Tidak ada produk dengan risiko tinggi pada dataset aktif.</td></tr>{% endif %}
+              {% if not critical_products %}<tr><td colspan="6" class="text-center py-4">Tidak ada produk dengan risiko tinggi pada data aktif.</td></tr>{% endif %}
             </tbody>
           </table>
         </div>
@@ -122,11 +102,9 @@
     </div>
   </div>
 
-  <div class="col-lg-4 dashboard-alert-column">
+  <div class="col-lg-4 dashboard-alert-column" id="peringatan" tabindex="-1">
     <div class="card panel-card alert-panel">
-      <div class="panel-card-header">
-        Perlu perhatian
-      </div>
+      <h2 class="panel-card-header">Peringatan stok</h2>
       <div class="panel-card-body alert-panel-body">
         <p class="panel-description">
           Menampilkan {{ alerts|length }} dari {{ alert_count }} produk yang mendekati kedaluwarsa atau berisiko tinggi.
@@ -145,11 +123,11 @@
                 </div>
                 <div class="alert-action">
                   {% if a.action_donate %}
-                    Donasi ke food bank disarankan.
+                    Pertimbangkan donasi jika produk memenuhi syarat.
                   {% elif a.action_discount and a.action_redistribute %}
-                    Diskon {{ a.action_discount }}% + redistribusi stok ke cabang lain.
+                    Pertimbangkan diskon {{ a.action_discount }}% dan pemindahan stok.
                   {% elif a.action_discount %}
-                    Terapkan diskon {{ a.action_discount }}% untuk mempercepat penjualan.
+                    Pertimbangkan diskon {{ a.action_discount }}%.
                   {% else %}
                     Pantau stok dan penjualan produk ini lebih intensif.
                   {% endif %}
@@ -168,7 +146,7 @@
           </div>
           {% endfor %}
           {% if alerts|length == 0 %}
-          <div class="text-muted small">Tidak ada alert aktif saat ini.</div>
+          <div class="text-muted small">Tidak ada peringatan stok pada data aktif.</div>
           {% endif %}
         </div>
       </div>
@@ -176,19 +154,17 @@
   </div>
 </div>
 
-<div class="row g-3 mb-3">
+<div class="row g-3 mb-3" id="perbandingan" tabindex="-1">
   <div class="col-lg-6">
     <div class="card panel-card">
-      <div class="panel-card-header">
-        Performa Cabang
-      </div>
+      <h2 class="panel-card-header">Risiko per cabang</h2>
       <div class="panel-card-body">
         <p class="panel-description">
-          Rata-rata probabilitas waste dan total waste per cabang untuk melihat cabang yang paling berisiko.
+          Bandingkan rata-rata estimasi risiko. Pilih cabang untuk melihat produknya.
         </p>
-        <div class="metric-chart" role="img" aria-label="Grafik rata-rata probabilitas risiko per cabang">
+        <div class="metric-chart" role="group" aria-label="Grafik rata-rata prediksi risiko per cabang">
           {% for b in branch_perf %}
-          <div class="metric-chart-row"><span class="metric-chart-label">{{ b.Branch }}</span><div class="metric-chart-track"><div class="metric-chart-fill branch-fill" style="width: {{ '%.1f'|format(b.avg_waste_proba * 100) }}%"></div></div><strong>{{ '%.0f'|format(b.avg_waste_proba * 100) }}%</strong></div>
+          <div class="metric-chart-row"><a class="metric-chart-label" href="{{ url_for('operations.products', branch=b.Branch) }}">{{ b.Branch }}</a><div class="metric-chart-track" aria-hidden="true"><div class="metric-chart-fill branch-fill" style="width: {{ '%.1f'|format(b.avg_waste_proba * 100) }}%"></div></div><strong>{{ '%.0f'|format(b.avg_waste_proba * 100) }}%</strong></div>
           {% else %}<p class="chart-empty">Belum ada data cabang.</p>{% endfor %}
         </div>
         <div class="table-responsive mt-2">
@@ -197,7 +173,7 @@
               <tr>
                 <th>Cabang</th>
                 <th>Rata-rata risiko</th>
-                <th>Total waste</th>
+                <th>Stok terbuang tercatat</th>
                 <th>Produk</th>
               </tr>
             </thead>
@@ -205,7 +181,7 @@
               {% for b in branch_perf %}
               <tr>
                 <td>{{ b.Branch }}</td>
-                <td>{{ "%.2f"|format(b.avg_waste_proba) }}</td>
+                <td>{{ "%.0f"|format(b.avg_waste_proba * 100) }}%</td>
                 <td>{{ "%.0f"|format(b.total_waste_amount) }}</td>
                 <td>{{ b.total_products }}</td>
               </tr>
@@ -219,16 +195,14 @@
 
   <div class="col-lg-6">
     <div class="card panel-card">
-      <div class="panel-card-header">
-       Risiko per kategori
-      </div>
+      <h2 class="panel-card-header">Risiko per kategori</h2>
       <div class="panel-card-body">
         <p class="panel-description">
-          Analisis efisiensi stok dan rata-rata risiko waste per kategori produk.
+          Bandingkan estimasi risiko dan sisa stok. Pilih kategori untuk melihat produknya.
         </p>
-        <div class="metric-chart" role="img" aria-label="Grafik rata-rata probabilitas risiko per kategori">
+        <div class="metric-chart" role="group" aria-label="Grafik rata-rata prediksi risiko per kategori">
           {% for s in stock_eff %}
-          <div class="metric-chart-row"><span class="metric-chart-label">{{ s.Category }}</span><div class="metric-chart-track"><div class="metric-chart-fill category-fill" style="width: {{ '%.1f'|format(s.avg_waste_proba * 100) }}%"></div></div><strong>{{ '%.0f'|format(s.avg_waste_proba * 100) }}%</strong></div>
+          <div class="metric-chart-row"><a class="metric-chart-label" href="{{ url_for('operations.products', category=s.Category) }}">{{ s.Category }}</a><div class="metric-chart-track" aria-hidden="true"><div class="metric-chart-fill category-fill" style="width: {{ '%.1f'|format(s.avg_waste_proba * 100) }}%"></div></div><strong>{{ '%.0f'|format(s.avg_waste_proba * 100) }}%</strong></div>
           {% else %}<p class="chart-empty">Belum ada data kategori.</p>{% endfor %}
         </div>
         <div class="table-responsive mt-2">
@@ -245,7 +219,7 @@
               <tr>
                 <td>{{ s.Category }}</td>
                 <td>{{ "%.2f"|format(s.avg_remaining_stock) }}</td>
-                <td>{{ "%.2f"|format(s.avg_waste_proba) }}</td>
+                <td>{{ "%.0f"|format(s.avg_waste_proba * 100) }}%</td>
               </tr>
               {% endfor %}
             </tbody>

@@ -4,59 +4,49 @@
     <meta charset="UTF-8">
     <title>WISE AI - {% block title %}{% endblock %}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#164734">
+    <meta name="theme-color" content="#f7f8f1">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
     <link
       href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
       rel="stylesheet"
     >
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='20260925k') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='20261128') }}">
     {% block head %}{% endblock %}
 </head>
 <body>
 
 <a class="skip-link" href="#main-content">Lewati ke konten</a>
-<nav class="navbar navbar-expand-lg site-nav" aria-label="Navigasi utama">
-  <div class="container app-container">
-    <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('operations.index') }}">
+{% macro nav_item(endpoint, label, related=(), emphasis=false) -%}
+  {% set active = request.endpoint == endpoint or request.endpoint in related %}
+  <li><a class="nav-link{% if emphasis %} nav-link-action{% endif %}{% if active %} active{% endif %}"{% if active %} aria-current="page"{% endif %} href="{{ url_for(endpoint) }}">{{ label }}</a></li>
+{%- endmacro %}
+<nav class="site-nav" aria-label="Navigasi utama">
+  <div class="container app-container site-nav-inner">
+    <a class="navbar-brand" href="{{ url_for('operations.index') }}">
       <span class="brand-mark"><img src="{{ url_for('static', filename='img/logo.png') }}" alt="" class="brand-logo"></span>
       <span class="brand-name">WISE <span>AI</span></span>
     </a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-            data-bs-target="#navbarNav" aria-controls="navbarNav"
-            aria-expanded="false" aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="navbarNav">
+    <button class="site-menu-button btn btn-outline-primary btn-sm" type="button" id="menu-toggle" aria-controls="site-menu" aria-expanded="false" hidden>Menu <span aria-hidden="true">☰</span></button>
+    <ul class="site-menu" id="site-menu">
+      {{ nav_item('operations.index', 'Beranda') }}
       {% if not config.AUTH_REQUIRED or g.user %}
-      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-        {% if config.AUTH_REQUIRED and g.user.role == 'admin' %}<li class="nav-item"><a class="nav-link {% if request.endpoint in ['accounts.admin', 'accounts.admin_save_user'] %}active{% endif %}" {% if request.endpoint in ['accounts.admin', 'accounts.admin_save_user'] %}aria-current="page"{% endif %} href="{{ url_for('accounts.admin') }}">Admin</a></li>{% endif %}
-        <li class="nav-item">
-          <a class="nav-link {% if request.endpoint == 'operations.index' %}active{% endif %}" {% if request.endpoint == 'operations.index' %}aria-current="page"{% endif %} href="{{ url_for('operations.index') }}">Beranda</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link {% if request.endpoint == 'operations.dashboard' %}active{% endif %}" {% if request.endpoint == 'operations.dashboard' %}aria-current="page"{% endif %} href="{{ url_for('operations.dashboard') }}">Dashboard</a>
-        </li>
-        <li class="nav-item"><a class="nav-link {% if request.endpoint == 'operations.reports' %}active{% endif %}" {% if request.endpoint == 'operations.reports' %}aria-current="page"{% endif %} href="{{ url_for('operations.reports') }}">Laporan</a></li>
-        <li class="nav-item"><a class="nav-link {% if request.endpoint == 'operations.model_monitoring' %}active{% endif %}" {% if request.endpoint == 'operations.model_monitoring' %}aria-current="page"{% endif %} href="{{ url_for('operations.model_monitoring') }}">Model</a></li>
-        <li class="nav-item">
-          <a class="nav-link {% if request.endpoint in ['operations.products', 'operations.product_detail'] %}active{% endif %}" {% if request.endpoint in ['operations.products', 'operations.product_detail'] %}aria-current="page"{% endif %} href="{{ url_for('operations.products') }}">Produk</a>
-        </li>
-        {% if not config.AUTH_REQUIRED or g.user.role == 'admin' %}<li class="nav-item">
-          <a class="nav-link nav-link-action {% if request.endpoint == 'operations.upload' %}active{% endif %}" {% if request.endpoint == 'operations.upload' %}aria-current="page"{% endif %} href="{{ url_for('operations.upload') }}">Import data</a>
-        </li>{% endif %}
-        {% if config.AUTH_REQUIRED %}<li class="nav-item"><a class="nav-link {% if request.endpoint == 'accounts.account' %}active{% endif %}" {% if request.endpoint == 'accounts.account' %}aria-current="page"{% endif %} href="{{ url_for('accounts.account') }}">Akun</a></li><li class="nav-item"><form action="{{ url_for('accounts.logout') }}" method="post"><input type="hidden" name="review_token" value="{{ session.review_token }}"><button class="nav-link btn btn-link" type="submit">Keluar ({{ g.user.username }})</button></form></li>{% endif %}
-      </ul>
+        {{ nav_item('operations.dashboard', 'Ringkasan stok') }}
+        {{ nav_item('operations.products', 'Daftar produk', ('operations.product_detail',)) }}
+        {{ nav_item('operations.reports', 'Laporan hasil') }}
+        {{ nav_item('operations.model_monitoring', 'Pantau prediksi') }}
+        {% if not config.AUTH_REQUIRED or g.user.role == 'admin' %}{{ nav_item('operations.upload', 'Impor stok', emphasis=true) }}{% endif %}
+        {% if config.AUTH_REQUIRED %}
+          {% if g.user.role == 'admin' %}{{ nav_item('accounts.admin', 'Kelola akses', ('accounts.admin_save_user', 'accounts.admin_resolve_signup')) }}{% endif %}
+          {{ nav_item('accounts.account', 'Akun') }}
+          <li><form action="{{ url_for('accounts.logout') }}" method="post"><input type="hidden" name="review_token" value="{{ session.review_token }}"><button class="nav-link" type="submit">Keluar</button></form></li>
+        {% endif %}
       {% else %}
-      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-        <li class="nav-item"><a class="nav-link active" href="{{ url_for('operations.index') }}">Beranda</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('accounts.login') }}">Sign in</a></li>
-        <li class="nav-item"><a class="btn btn-primary" href="{{ url_for('accounts.signup') }}">Sign up</a></li>
-      </ul>
+        {{ nav_item('accounts.login', 'Masuk') }}
+        {{ nav_item('accounts.signup', 'Daftar akun', emphasis=true) }}
       {% endif %}
-    </div>
+    </ul>
   </div>
 </nav>
 
@@ -67,11 +57,11 @@
 <footer class="site-footer">
   <div class="container app-container footer-content">
     <span class="footer-brand">WISE AI</span>
-    <span>Data yang lebih jelas. Keputusan stok yang lebih baik.</span>
+    <a href="{{ url_for('operations.index') }}#cek-risiko">Cek risiko produk</a>
   </div>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="{{ url_for('static', filename='js/main.js', v='20260925f') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js', v='20261128') }}"></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

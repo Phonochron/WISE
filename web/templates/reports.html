@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Laporan hasil{% endblock %}
 {% block content %}
-<div class="page-heading report-heading"><span class="eyebrow">PENGUKURAN OPERASIONAL</span><h1>Laporan hasil</h1><p>Ringkasan dari hasil yang dicatat manual pada satu batch impor. Ini bukan pengukuran dampak kausal WISE AI.</p></div>
+<div class="page-heading report-heading"><h1>Laporan hasil</h1><p>Lihat hasil yang dicatat tim toko untuk satu impor, termasuk unit terjual, didonasikan, dipindahkan, dan terbuang.</p></div>
 {% if imports %}
 <form class="report-selector" method="get"><label class="form-label" for="import-id">Batch impor</label><select class="form-select" id="import-id" name="import_id">{% for batch in imports %}<option value="{{ batch.id }}" {% if selected.id == batch.id %}selected{% endif %}>#{{ batch.id }}{% if batch.filename is defined %} · {{ batch.filename }}{% endif %} · {{ batch.imported_at }} UTC</option>{% endfor %}</select><button class="btn btn-outline-primary" type="submit">Tampilkan batch</button></form>
 <div class="report-context">Batch #{{ selected.id }} · {{ selected.row_count }} produk · {{ summary.count }} produk memiliki catatan hasil. Hanya catatan terakhir setiap produk yang dihitung; perubahan lama tersimpan pada riwayat detail.</div>
@@ -19,5 +19,11 @@
 </div>
 <section class="card detail-panel report-records"><span class="eyebrow">CATATAN PRODUK</span><h2>Hasil yang dilaporkan</h2><div class="table-responsive"><table class="table"><thead><tr><th>Produk</th><th>Cabang</th><th>Tanggal</th><th>Terjual</th><th>Donasi</th><th>Dipindahkan</th><th>Terbuang</th></tr></thead><tbody>{% for row in outcomes %}<tr><td><a href="{{ url_for('operations.product_detail', import_id=selected.id, row_number=row.row_number) }}">{{ row.Product_Name }}</a><small class="product-id">{{ row.Product_ID }}</small></td><td>{{ row.Branch }}</td><td>{{ row.outcome_date }}</td><td>{{ row.sold_units }}</td><td>{{ row.donated_units }}</td><td>{{ row.redistributed_units }}</td><td>{{ row.wasted_units }}</td></tr>{% endfor %}</tbody></table></div></section>
 {% else %}<div class="empty-state"><p>Belum ada hasil operasional pada batch ini.</p><a href="{{ url_for('operations.products') }}" class="btn btn-primary">Buka daftar produk aktif</a></div>{% endif %}
-{% else %}<div class="empty-state"><p>Belum ada batch impor. Import data untuk mencatat hasil produk dan melihat tren.</p><a href="{{ url_for('operations.upload') }}" class="btn btn-primary">Import data</a></div>{% endif %}
+{% else %}<div class="empty-state">
+  {% if not config.AUTH_REQUIRED or g.user.role == 'admin' %}
+  <p>Impor stok agar tim dapat mencatat hasil dari halaman detail produk.</p><a href="{{ url_for('operations.upload') }}" class="btn btn-primary">Impor stok</a>
+  {% else %}
+  <p>Belum ada data impor untuk cabang Anda. Hubungi admin agar data stok cabang tersedia.</p><a href="{{ url_for('operations.products') }}" class="btn btn-outline-primary">Buka daftar produk</a>
+  {% endif %}
+</div>{% endif %}
 {% endblock %}

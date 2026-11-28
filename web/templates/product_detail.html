@@ -20,8 +20,8 @@
 
 <div class="product-detail-layout">
   <section class="card detail-panel" aria-labelledby="recommendations-title">
-    <div class="detail-panel-heading"><span class="eyebrow">TINDAKAN YANG DISARANKAN</span><h2 id="recommendations-title">Tinjau rekomendasi</h2><p>Saran dihasilkan dari aturan awal WISE AI. Perubahan harga, pemindahan stok, dan donasi tidak dijalankan otomatis.</p></div>
-    {% if not can_review %}<div class="alert alert-info">Ini adalah data contoh atau batch lama. Import data terbaru untuk mencatat keputusan pada produk aktif.</div>{% endif %}
+    <div class="detail-panel-heading"><h2 id="recommendations-title">Saran tindakan</h2><p>Tinjau saran sesuai kondisi produk dan kebijakan toko. Catat keputusan Anda di bawah.</p></div>
+    {% if not can_review %}<div class="alert alert-info">Keputusan dapat dicatat pada produk dari impor aktif. <a class="alert-link" href="{{ url_for('operations.products') }}">Buka daftar produk aktif</a>.</div>{% endif %}
     {% for action in actions %}
     {% set review = reviews.get(action.key) %}
     <article class="recommendation-item">
@@ -49,7 +49,7 @@
 <section class="card detail-panel outcome-panel" id="hasil-operasional">
   <span class="eyebrow">HASIL OPERASIONAL</span>
   <h2>Catat hasil produk</h2>
-  <p>Isi jumlah unit dari sisa stok saat impor (maksimal {{ product.Remaining_Stock }} unit). Angka ini dilaporkan manual dan tidak membuktikan dampak rekomendasi. <a href="{{ url_for('operations.reports', import_id=import_id) if import_id else url_for('operations.reports') }}">Lihat laporan</a>.</p>
+  <p>Catat jumlah unit yang benar-benar terjual, didonasikan, dipindahkan, atau terbuang. Totalnya maksimal {{ product.Remaining_Stock }} unit, sesuai sisa stok saat impor. <a href="{{ url_for('operations.reports', import_id=import_id) if import_id else url_for('operations.reports') }}">Lihat laporan hasil</a>.</p>
   {% if can_review %}
   <form class="outcome-form" action="{{ url_for('operations.record_product_outcome', import_id=import_id, row_number=row_number) }}" method="post">
     <input type="hidden" name="review_token" value="{{ review_token }}">

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Admin{% endblock %}
 {% block content %}
-<div class="page-heading admin-heading"><span class="eyebrow">PENGELOLAAN SISTEM</span><h1>Panel admin</h1><p>Kelola akun dan pantau aktivitas data WISE AI.</p></div>
+<div class="page-heading admin-heading"><h1>Kelola akses</h1><p>Tinjau pendaftaran, atur akses cabang, dan lihat aktivitas impor.</p></div>
 {% if saved %}<div class="alert alert-success" role="status">Akun berhasil disimpan.</div>{% endif %}
 {% if request.args.get('reviewed') %}<div class="alert alert-success" role="status">Pendaftaran berhasil ditinjau.</div>{% endif %}
 {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
@@ -10,7 +10,7 @@
   <div class="card summary-tile"><span>Batch aktif</span><strong>{{ '#' ~ active_import.id if active_import else '—' }}</strong><small>{{ active_import.row_count ~ ' produk' if active_import else 'Belum ada impor' }}</small></div>
   <div class="card summary-tile"><span>Evaluasi tersimpan</span><strong>{{ evaluations|length }}</strong><small>Hingga 5 evaluasi terbaru ditampilkan</small></div>
 </div>
-<div class="admin-actions"><a class="btn btn-primary" href="{{ url_for('operations.upload') }}">Import data</a><a class="btn btn-outline-primary" href="{{ url_for('operations.model_monitoring') }}">Lihat pemantauan model</a><a class="btn btn-outline-primary" href="{{ url_for('operations.dashboard') }}">Buka dashboard</a></div>
+<div class="admin-actions"><a class="btn btn-primary" href="{{ url_for('operations.upload') }}">Impor stok</a><a class="btn btn-outline-primary" href="{{ url_for('operations.model_monitoring') }}">Pantau prediksi</a><a class="btn btn-outline-primary" href="{{ url_for('operations.dashboard') }}">Buka ringkasan stok</a></div>
 <section class="card detail-panel admin-activity" aria-labelledby="signup-title">
   <span class="eyebrow">PERSETUJUAN AKUN</span><h2 id="signup-title">Pendaftaran menunggu tinjauan ({{ signup_requests|length }})</h2>
   <p>Pastikan cabang pendaftar sesuai dengan data dan orangnya berwenang sebelum menyetujui.</p>
@@ -27,7 +27,7 @@
       <div><label class="form-label" for="admin-username">Username</label><input class="form-control" id="admin-username" name="username" minlength="3" maxlength="80" pattern="[A-Za-z0-9_.-]+" autocomplete="off" required></div>
       <div><label class="form-label" for="admin-role">Peran</label><select class="form-select" id="admin-role" name="role" required><option value="branch">Petugas cabang</option><option value="admin">Admin</option></select></div>
       <div><label class="form-label" for="admin-branch">Cabang (untuk petugas)</label><input class="form-control" id="admin-branch" name="branch" maxlength="120" placeholder="Contoh: Jakarta"></div>
-      <div><label class="form-label" for="admin-password">Password baru</label><input class="form-control" id="admin-password" name="password" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required></div>
+      <div><label class="form-label" for="admin-password">Kata sandi baru</label><input class="form-control" id="admin-password" name="password" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required></div>
       <button class="btn btn-primary" type="submit">Simpan akun</button>
     </form>
   </section>

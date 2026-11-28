@@ -178,7 +178,7 @@ class OperationalAccessTests(unittest.TestCase):
         self.assertEqual(login.location, "/admin")
         panel = self.client.get("/admin")
         self.assertEqual(panel.status_code, 200)
-        self.assertIn(b"Panel admin", panel.data)
+        self.assertIn(b"<h1>Kelola akses</h1>", panel.data)
         self.assertNotIn(b"scrypt:", panel.data)
         with self.client.session_transaction() as session:
             token = session["review_token"]

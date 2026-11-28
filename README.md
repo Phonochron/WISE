@@ -19,7 +19,7 @@ Pengguna utama yang dituju adalah pengelola stok, manajer cabang, dan tim operas
 | Fitur | Fungsi | Lokasi |
 | --- | --- | --- |
 | Landing page | Menjelaskan masalah, tujuan produk, dan fitur WISE AI. | `/` |
-| Quick Demo | Menerima data numerik satu produk dan menampilkan probabilitas serta tingkat risiko *food waste*. | Form pada `/`, API `POST /api/predict` |
+| Cek risiko produk | Isi contoh hampir kedaluwarsa atau penjualan lancar, ubah angkanya, lalu lihat perkiraan kemungkinan produk terbuang. | Form pada `/`, API `POST /api/predict` |
 | Prediksi dataset | Memproses seluruh baris dataset Excel menggunakan model tersimpan dan memberi label risiko `Low`, `Medium`, atau `High`. | Pipeline backend untuk dashboard dan API data |
 | Rekomendasi tindakan | Menghasilkan saran persentase diskon, redistribusi, donasi, dan promosi resep berdasarkan aturan. Dashboard saat ini menampilkan diskon, redistribusi, dan donasi. | Pipeline backend dan `/dashboard` |
 | Dashboard KPI | Menampilkan jumlah produk, jumlah produk berisiko tinggi, dan akumulasi *waste* historis apabila datanya tersedia. | `/dashboard` |
@@ -34,7 +34,7 @@ Pengguna utama yang dituju adalah pengelola stok, manajer cabang, dan tim operas
 | Detail dan peninjauan | Melihat data input, probabilitas, rekomendasi per tindakan, lalu mencatat keputusan dan catatan untuk produk dari batch aktif. | `/products/<import_id>/<row_number>` |
 | Hasil operasional | Mencatat unit terjual, didonasikan, dipindahkan, dan terbuang setelah impor; nilai rupiah opsional. Edit tersimpan dalam riwayat. | Detail produk batch aktif |
 | Laporan hasil | Melihat total, tren tanggal, ringkasan cabang, dan catatan produk untuk satu batch. | `/reports` |
-| Akun operasional | Landing page terbuka, lalu petugas dapat Sign up dengan password pilihannya. Admin menyetujui cabang sebelum akun dapat Sign in. Data dashboard, produk, laporan, dan API data dibatasi sesuai cabang akun. | `/`, `/signup`, `/login` |
+| Akun operasional | Beranda terbuka. Petugas dapat memilih **Daftar akun** dan **Masuk** setelah admin menyetujui cabangnya. Data stok, laporan, dan API data dibatasi sesuai cabang akun. | `/`, `/signup`, `/login` |
 | Panel admin | Meninjau pendaftaran, melihat akun dan aktivitas impor, membuat akun petugas cabang atau admin, serta memperbarui password/peran akun. | `/admin` |
 | Akun saya | Admin dan petugas cabang dapat mengganti password sendiri setelah masuk. | `/account` |
 | Pemeriksaan layanan | Respons liveness sederhana untuk pemantauan tanpa membuka data bisnis. | `/health` |
@@ -61,7 +61,7 @@ Rekomendasi saat ini berasal dari aturan di `wise_ai/recommendation_system.py`, 
 
 | Route | Metode | Keterangan |
 | --- | --- | --- |
-| `/` | GET | Landing page dan form Quick Demo. |
+| `/` | GET | Beranda dan form Cek risiko produk. |
 | `/dashboard` | GET | Ringkasan hasil analisis dataset lokal. |
 | `/upload` | GET, POST | Form impor data dan riwayat impor; upload yang valid menjadi dataset aktif. |
 | `/export` | GET | Unduh hasil analisis dataset aktif sebagai XLSX. |
@@ -172,7 +172,7 @@ python manage_users.py admin --role admin
 python run_local_admin.py
 ```
 
-Perintah pertama meminta password minimal 12 karakter dua kali. Jika ingin password awal acak, gunakan `python manage_users.py admin --role admin --generate-password`, lalu catat password yang hanya ditampilkan saat dibuat. Buka `http://127.0.0.1:5000/` untuk melihat landing page. Petugas memilih **Sign up**, menentukan password sendiri, lalu menunggu admin menyetujui cabangnya melalui `/admin`. Setelah disetujui, petugas dapat **Sign in**. Admin juga dapat membuat atau memperbarui akun secara langsung dengan username, peran, cabang, dan password awal pilihan admin. Setiap pengguna dapat membuka menu **Akun** untuk mengganti password. `run_local_admin.py` menyimpan kunci sesi dalam `instance/local_session_secret` (diabaikan Git) supaya sesi tidak terputus setiap server restart. Ini hanya untuk `127.0.0.1` melalui HTTP lokal. Jika port 5000 sudah dipakai server demo, hentikan server demo sebelum menjalankan perintah kedua.
+Perintah pertama meminta password minimal 12 karakter dua kali. Jika ingin password awal acak, gunakan `python manage_users.py admin --role admin --generate-password`, lalu catat password yang hanya ditampilkan saat dibuat. Buka `http://127.0.0.1:5000/` untuk melihat landing page. Petugas memilih **Daftar akun**, menentukan password sendiri, lalu menunggu admin menyetujui cabangnya melalui `/admin`. Setelah disetujui, petugas dapat **Masuk**. Admin juga dapat membuat atau memperbarui akun secara langsung dengan username, peran, cabang, dan password awal pilihan admin. Setiap pengguna dapat membuka menu **Akun** untuk mengganti password. `run_local_admin.py` menyimpan kunci sesi dalam `instance/local_session_secret` (diabaikan Git) supaya sesi tidak terputus setiap server restart. Ini hanya untuk `127.0.0.1` melalui HTTP lokal. Jika port 5000 sudah dipakai server demo, hentikan server demo sebelum menjalankan perintah kedua.
 
 ### Mode operasional dengan akun
 

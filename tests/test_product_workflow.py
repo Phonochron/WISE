@@ -90,7 +90,9 @@ class ProductWorkflowTests(unittest.TestCase):
         newer_id = self.import_rows()
         self.assertNotEqual(import_id, newer_id)
         self.assertEqual(self.client.post(endpoint, data={"review_token": token, "action_key": "discount", "status": "approved"}).status_code, 404)
-        self.assertIn(b"batch lama", self.client.get(f"/products/{import_id}/0").data)
+        archived_detail = self.client.get(f"/products/{import_id}/0")
+        self.assertIn(b"Keputusan dapat dicatat pada produk dari impor aktif.", archived_detail.data)
+        self.assertNotIn(b'class="review-form"', archived_detail.data)
         self.assertEqual(get_product_reviews(self.database_path, newer_id, 0)[0], {})
 
     def test_filter_treats_search_text_literally_and_action_fallback(self):
