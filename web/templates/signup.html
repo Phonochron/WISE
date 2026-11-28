@@ -6,7 +6,7 @@
   <h1>Sign up</h1>
   <p>Buat akun petugas cabang. Admin akan memeriksa cabang Anda sebelum akun dapat digunakan.</p>
   {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
-  <form method="post" action="{{ url_for('signup') }}">
+  <form method="post" action="{{ url_for('accounts.signup') }}">
     <input type="hidden" name="signup_token" value="{{ signup_token }}">
     <label class="form-label" for="signup-username">Username</label>
     <input class="form-control" id="signup-username" name="username" minlength="3" maxlength="80" pattern="[A-Za-z0-9_.-]+" autocomplete="username" required>
@@ -18,6 +18,6 @@
     <input class="form-control" id="signup-confirm" name="confirm_password" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required>
     <button class="btn btn-primary mt-4" type="submit">Kirim pendaftaran</button>
   </form>
-  <p class="mt-4 mb-0">Sudah punya akun? <a href="{{ url_for('login') }}">Sign in</a></p>
+  <p class="mt-4 mb-0">Sudah punya akun? <a href="{{ url_for('accounts.login') }}">Sign in</a></p>
 </div>
 {% endblock %}

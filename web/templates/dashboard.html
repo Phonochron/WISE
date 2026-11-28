@@ -28,7 +28,7 @@
     <strong>Dataset contoh bawaan</strong><span class="source-detail">Import data Anda untuk analisis yang lebih relevan.</span>
   {% endif %}
   </div>
-  {% if not config.AUTH_REQUIRED or g.user.role == 'admin' %}<div class="source-actions"><a href="{{ url_for('upload') }}" class="btn btn-sm btn-outline-primary">Import data</a><a href="{{ url_for('export') }}" class="btn btn-sm btn-primary">Export hasil</a></div>{% endif %}
+  {% if not config.AUTH_REQUIRED or g.user.role == 'admin' %}<div class="source-actions"><a href="{{ url_for('operations.upload') }}" class="btn btn-sm btn-outline-primary">Import data</a><a href="{{ url_for('operations.export') }}" class="btn btn-sm btn-primary">Export hasil</a></div>{% endif %}
 </div>
 
 <div class="row g-3 mb-3">
@@ -69,7 +69,10 @@
       </div>
       <div class="panel-card-body priority-panel-body">
         <p class="panel-description">
-          {{ critical_products|length }} produk berisiko tinggi, diurutkan berdasarkan probabilitas waste. Gulir tabel untuk melihat semuanya.
+          Menampilkan {{ critical_products|length }} dari {{ kpis.high_risk_products }} produk berisiko tinggi, diurutkan berdasarkan probabilitas waste.
+          {% if kpis.high_risk_products > critical_products|length %}
+          <a href="{{ url_for('operations.products', risk='High') }}">Lihat semua produk berisiko tinggi</a>
+          {% endif %}
         </p>
         <div class="table-responsive priority-table-wrap">
           <table class="table table-striped table-hover align-middle critical-table">
@@ -92,7 +95,7 @@
               {% for p in critical_products %}
               <tr>
                 <td>{{ p.Product_ID }}</td>
-                <td><a class="product-name-link" href="{{ url_for('product_detail', import_id=active_import.id if active_import else 0, row_number=p.row_number) }}">{{ p.Product_Name }}</a></td>
+                <td><a class="product-name-link" href="{{ url_for('operations.product_detail', import_id=active_import.id if active_import else 0, row_number=p.row_number) }}">{{ p.Product_Name }}</a></td>
                 <td>{{ p.Branch }}</td>
                 <td>{{ p.Category }}</td>
                 <td>
@@ -126,14 +129,17 @@
       </div>
       <div class="panel-card-body alert-panel-body">
         <p class="panel-description">
-          {{ alert_count }} produk mendekati kedaluwarsa atau berisiko tinggi. Gulir daftar untuk melihat semuanya.
+          Menampilkan {{ alerts|length }} dari {{ alert_count }} produk yang mendekati kedaluwarsa atau berisiko tinggi.
+          {% if alert_count > alerts|length %}
+          <a href="{{ url_for('operations.products', attention=1) }}">Lihat semua produk yang perlu perhatian</a>
+          {% endif %}
         </p>
         <div class="alert-list">
           {% for a in alerts %}
           <div class="alert alert-light border mb-2 py-2 px-3 alert-item">
             <div class="d-flex justify-content-between align-items-start gap-2">
               <div>
-                <div class="alert-title"><a href="{{ url_for('product_detail', import_id=active_import.id if active_import else 0, row_number=a.row_number) }}">{{ a.Product_Name }}</a></div>
+                <div class="alert-title"><a href="{{ url_for('operations.product_detail', import_id=active_import.id if active_import else 0, row_number=a.row_number) }}">{{ a.Product_Name }}</a></div>
                 <div class="alert-meta">
                   {{ a.Product_ID }} • {{ a.Branch }} • {{ a.Category }}
                 </div>

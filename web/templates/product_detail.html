@@ -2,7 +2,7 @@
 {% block title %}Detail Produk{% endblock %}
 
 {% block content %}
-<a class="back-link" href="{{ url_for('products') }}">← Kembali ke daftar produk</a>
+<a class="back-link" href="{{ url_for('operations.products') }}">← Kembali ke daftar produk</a>
 <div class="page-heading product-detail-heading">
   <span class="eyebrow">DETAIL PRODUK · {{ product.Product_ID }}</span>
   <h1>{{ product.Product_Name }}</h1>
@@ -28,7 +28,7 @@
       <div class="recommendation-top"><div><h3>{{ action.label }}</h3><p>{{ action.description }}</p></div><span class="status-chip {% if review and review.status == 'completed' %}status-active{% endif %}">{{ review_labels.get(review.status, review.status) if review else 'Belum ditinjau' }}</span></div>
       {% if review and review.note %}<p class="review-note">Catatan terakhir: {{ review.note }}</p>{% endif %}
       {% if can_review %}
-      <form action="{{ url_for('review_product_action', import_id=import_id, row_number=row_number) }}" method="post" class="review-form">
+      <form action="{{ url_for('operations.review_product_action', import_id=import_id, row_number=row_number) }}" method="post" class="review-form">
         <input type="hidden" name="review_token" value="{{ review_token }}">
         <input type="hidden" name="action_key" value="{{ action.key }}">
         <div><label for="status-{{ action.key }}" class="form-label">Keputusan</label><select id="status-{{ action.key }}" class="form-select" name="status" required><option value="">Pilih status</option><option value="approved">Disetujui</option><option value="rejected">Ditolak</option><option value="completed">Ditandai selesai</option></select></div>
@@ -49,9 +49,9 @@
 <section class="card detail-panel outcome-panel" id="hasil-operasional">
   <span class="eyebrow">HASIL OPERASIONAL</span>
   <h2>Catat hasil produk</h2>
-  <p>Isi jumlah unit dari sisa stok saat impor (maksimal {{ product.Remaining_Stock }} unit). Angka ini dilaporkan manual dan tidak membuktikan dampak rekomendasi. <a href="{{ url_for('reports', import_id=import_id) if import_id else url_for('reports') }}">Lihat laporan</a>.</p>
+  <p>Isi jumlah unit dari sisa stok saat impor (maksimal {{ product.Remaining_Stock }} unit). Angka ini dilaporkan manual dan tidak membuktikan dampak rekomendasi. <a href="{{ url_for('operations.reports', import_id=import_id) if import_id else url_for('operations.reports') }}">Lihat laporan</a>.</p>
   {% if can_review %}
-  <form class="outcome-form" action="{{ url_for('record_product_outcome', import_id=import_id, row_number=row_number) }}" method="post">
+  <form class="outcome-form" action="{{ url_for('operations.record_product_outcome', import_id=import_id, row_number=row_number) }}" method="post">
     <input type="hidden" name="review_token" value="{{ review_token }}">
     <div><label class="form-label" for="outcome-date">Tanggal hasil</label><input class="form-control" id="outcome-date" name="outcome_date" type="date" value="{{ outcome.outcome_date if outcome else '' }}" required></div>
     {% for field, label in [('sold_units', 'Terjual'), ('donated_units', 'Didonasikan'), ('redistributed_units', 'Dipindahkan'), ('wasted_units', 'Terbuang')] %}

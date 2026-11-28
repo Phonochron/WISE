@@ -2,6 +2,8 @@
 
 import pandas as pd
 
+from .config import ALERT_EXPIRY_DAYS
+
 
 RISK_LABELS = {"High": "Tinggi", "Medium": "Sedang", "Low": "Rendah"}
 REVIEW_LABELS = {
@@ -33,7 +35,7 @@ def filter_products(df: pd.DataFrame, query: str = "", branch: str = "", categor
     if risk:
         result = result[result["risk_level"] == risk]
     if attention:
-        result = result[(result["Expiry_Days_Left"] <= 3) | (result["risk_level"] == "High")]
+        result = result[(result["Expiry_Days_Left"] <= ALERT_EXPIRY_DAYS) | (result["risk_level"] == "High")]
     return result.sort_values("waste_proba", ascending=False)
 
 

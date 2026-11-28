@@ -10,19 +10,19 @@
   <div class="card summary-tile"><span>Batch aktif</span><strong>{{ '#' ~ active_import.id if active_import else '—' }}</strong><small>{{ active_import.row_count ~ ' produk' if active_import else 'Belum ada impor' }}</small></div>
   <div class="card summary-tile"><span>Evaluasi tersimpan</span><strong>{{ evaluations|length }}</strong><small>Hingga 5 evaluasi terbaru ditampilkan</small></div>
 </div>
-<div class="admin-actions"><a class="btn btn-primary" href="{{ url_for('upload') }}">Import data</a><a class="btn btn-outline-primary" href="{{ url_for('model_monitoring') }}">Lihat pemantauan model</a><a class="btn btn-outline-primary" href="{{ url_for('dashboard') }}">Buka dashboard</a></div>
+<div class="admin-actions"><a class="btn btn-primary" href="{{ url_for('operations.upload') }}">Import data</a><a class="btn btn-outline-primary" href="{{ url_for('operations.model_monitoring') }}">Lihat pemantauan model</a><a class="btn btn-outline-primary" href="{{ url_for('operations.dashboard') }}">Buka dashboard</a></div>
 <section class="card detail-panel admin-activity" aria-labelledby="signup-title">
   <span class="eyebrow">PERSETUJUAN AKUN</span><h2 id="signup-title">Pendaftaran menunggu tinjauan ({{ signup_requests|length }})</h2>
   <p>Pastikan cabang pendaftar sesuai dengan data dan orangnya berwenang sebelum menyetujui.</p>
   {% if signup_requests %}<div class="table-responsive"><table class="table"><thead><tr><th>Username</th><th>Cabang diminta</th><th>Waktu (UTC)</th><th>Tindakan</th></tr></thead><tbody>
   {% for item in signup_requests %}<tr><td>{{ item.username }}</td><td>{{ item.branch }}</td><td>{{ item.created_at }}</td><td><div class="admin-review-actions">
-    <form action="{{ url_for('admin_resolve_signup', request_id=item.id) }}" method="post"><input type="hidden" name="review_token" value="{{ review_token }}"><input type="hidden" name="decision" value="approve"><button class="btn btn-primary btn-sm" type="submit">Setujui</button></form>
-    <form action="{{ url_for('admin_resolve_signup', request_id=item.id) }}" method="post"><input type="hidden" name="review_token" value="{{ review_token }}"><input type="hidden" name="decision" value="reject"><button class="btn btn-outline-secondary btn-sm" type="submit">Tolak</button></form>
+    <form action="{{ url_for('accounts.admin_resolve_signup', request_id=item.id) }}" method="post"><input type="hidden" name="review_token" value="{{ review_token }}"><input type="hidden" name="decision" value="approve"><button class="btn btn-primary btn-sm" type="submit">Setujui</button></form>
+    <form action="{{ url_for('accounts.admin_resolve_signup', request_id=item.id) }}" method="post"><input type="hidden" name="review_token" value="{{ review_token }}"><input type="hidden" name="decision" value="reject"><button class="btn btn-outline-secondary btn-sm" type="submit">Tolak</button></form>
   </div></td></tr>{% endfor %}</tbody></table></div>{% else %}<p>Belum ada pendaftaran baru.</p>{% endif %}
 </section>
 <div class="admin-grid">
   <section class="card detail-panel" aria-labelledby="account-title"><span class="eyebrow">AKSES PENGGUNA</span><h2 id="account-title">Buat atau perbarui akun</h2><p class="admin-helper">Gunakan username yang sama untuk mengganti password atau peran akun. Nama cabang harus sesuai persis dengan kolom Branch pada data impor.</p>
-    <form action="{{ url_for('admin_save_user') }}" method="post" class="admin-user-form">
+    <form action="{{ url_for('accounts.admin_save_user') }}" method="post" class="admin-user-form">
       <input type="hidden" name="review_token" value="{{ review_token }}">
       <div><label class="form-label" for="admin-username">Username</label><input class="form-control" id="admin-username" name="username" minlength="3" maxlength="80" pattern="[A-Za-z0-9_.-]+" autocomplete="off" required></div>
       <div><label class="form-label" for="admin-role">Peran</label><select class="form-select" id="admin-role" name="role" required><option value="branch">Petugas cabang</option><option value="admin">Admin</option></select></div>

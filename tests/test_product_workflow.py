@@ -114,8 +114,15 @@ class ProductWorkflowTests(unittest.TestCase):
         self.assertEqual(first.data.count(b'class="product-name-link"'), 25)
         self.assertEqual(second.data.count(b'class="product-name-link"'), 2)
         dashboard = self.client.get("/dashboard")
-        self.assertEqual(dashboard.data.count(b'class="product-name-link"'), 27)
-        self.assertNotIn(b"Lihat semua produk", dashboard.data)
+        self.assertEqual(dashboard.data.count(b'class="product-name-link"'), 20)
+        self.assertEqual(dashboard.data.count(b'alert-item"'), 20)
+        self.assertEqual(dashboard.data.count(b"Menampilkan 20 dari 27"), 2)
+        self.assertIn(b'href="/products?risk=High"', dashboard.data)
+        self.assertIn(b'href="/products?attention=1"', dashboard.data)
+        for query in ("risk=High", "attention=1"):
+            listing = self.client.get(f"/products?{query}&page=2")
+            self.assertIn(b"27 produk ditemukan", listing.data)
+            self.assertEqual(listing.data.count(b'class="product-name-link"'), 2)
 
 
 if __name__ == "__main__":

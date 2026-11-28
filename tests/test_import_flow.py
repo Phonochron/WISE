@@ -8,9 +8,12 @@ import numpy as np
 import pandas as pd
 
 from app import app
-from wise_ai.data_store import get_active_import, list_imports, load_active_analysis
+from wise_ai.config import MODEL_PATH
+from wise_ai.data_store import get_active_import, list_imports, list_prediction_summaries, load_active_analysis
 from wise_ai.import_data import read_uploaded_data
+from wise_ai.model_monitoring import model_fingerprint
 from wise_ai.validation import InputValidationError
+from wise_ai.web import batch
 
 
 class FakeModel:
@@ -81,6 +84,86 @@ class ImportFlowTests(unittest.TestCase):
         self.assertEqual([item["filename"] for item in list_imports(self.database_path)], ["next.csv", "stock.csv"])
         self.assertEqual(self.client.get("/api/data/critical").json[0]["Product_Name"], "Pear")
 
+    def test_pages_keep_product_links_on_the_batch_they_loaded(self):
+        def import_after_loading(frame):
+            self.assertEqual(self.upload_csv(sample_dataframe("New Fruit"), "new.csv").status_code, 302)
+            return frame
+
+        for route in ("/products", "/dashboard"):
+            with self.subTest(route=route):
+                self.assertEqual(self.upload_csv(sample_dataframe("Old Fruit"), "old.csv").status_code, 302)
+                old_id = get_active_import(self.database_path)["id"]
+
+                with patch("wise_ai.web.operations.branch_scope", side_effect=import_after_loading):
+                    page = self.client.get(route)
+
+                new_id = get_active_import(self.database_path)["id"]
+                self.assertGreater(new_id, old_id)
+                self.assertEqual(page.status_code, 200)
+                self.assertIn(b"Old Fruit", page.data)
+                self.assertIn(f'href="/products/{old_id}/0"'.encode(), page.data)
+                self.assertNotIn(f'href="/products/{new_id}/0"'.encode(), page.data)
+                if route == "/dashboard":
+                    self.assertIn(b"old.csv", page.data)
+                self.assertIn(b"Old Fruit", self.client.get(f"/products/{old_id}/0").data)
+                self.assertIn(b"New Fruit", self.client.get(route).data)
+
+    def test_first_upload_does_not_relabel_sample_product_links(self):
+        def load_sample_during_first_import():
+            self.assertEqual(self.upload_csv(sample_dataframe("New Fruit")).status_code, 302)
+            return sample_dataframe("Sample Fruit")
+
+        with (
+            patch("wise_ai.web.batch._sample_cache", None),
+            patch("wise_ai.web.batch.load_raw_data", side_effect=load_sample_during_first_import),
+            patch("wise_ai.prediction_engine.load_model", return_value=FakeModel()),
+        ):
+            page = self.client.get("/products")
+
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(b"Sample Fruit", page.data)
+        self.assertIn(b'href="/products/0/0"', page.data)
+
+    def test_sample_analysis_is_reused_across_routes(self):
+        with (
+            patch("wise_ai.web.batch._sample_cache", None),
+            patch("wise_ai.web.batch.load_raw_data", return_value=sample_dataframe("Sample Fruit")) as load_sample,
+            patch("wise_ai.prediction_engine.load_model", return_value=FakeModel()) as load_model,
+        ):
+            for route in ("/dashboard", "/products", "/products/0/0", "/api/data/alerts", "/export"):
+                self.assertEqual(self.client.get(route).status_code, 200)
+            load_sample.assert_called_once()
+            load_model.assert_called_once()
+
+            self.assertEqual(self.upload_csv(sample_dataframe("Imported Fruit")).status_code, 302)
+            self.assertIn(b"Imported Fruit", self.client.get("/products").data)
+            self.assertIn(b"Sample Fruit", self.client.get("/products/0/0").data)
+
+    def test_sample_cache_refreshes_on_artifact_changes_and_returns_copies(self):
+        raw = Path(self.directory.name) / "sample.xlsx"
+        model = Path(self.directory.name) / "sample.ubj"
+        raw.write_bytes(b"sample")
+        model.write_bytes(b"model")
+
+        with (
+            patch.multiple(batch, _sample_cache=None, RAW_DATA_PATH=raw, MODEL_PATH=model),
+            patch.object(batch, "load_raw_data", return_value=sample_dataframe()) as load_sample,
+            patch("wise_ai.prediction_engine.load_model", return_value=FakeModel()),
+        ):
+            first = batch.load_sample_analysis()
+            first.loc[0, "Product_Name"] = "Changed by caller"
+            self.assertEqual(batch.load_sample_analysis().loc[0, "Product_Name"], "Apple")
+            load_sample.assert_called_once()
+
+            raw.write_bytes(b"updated sample")
+            load_sample.return_value = sample_dataframe("Pear")
+            self.assertEqual(batch.load_sample_analysis().loc[0, "Product_Name"], "Pear")
+            self.assertEqual(load_sample.call_count, 2)
+
+            model.write_bytes(b"updated model")
+            batch.load_sample_analysis()
+            self.assertEqual(load_sample.call_count, 3)
+
     def test_invalid_upload_keeps_previous_import_active(self):
         self.upload_csv(sample_dataframe())
         invalid = sample_dataframe().drop(columns=["Price"])
@@ -130,6 +213,7 @@ class ImportFlowTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(get_active_import(self.database_path)["row_count"], 1000)
         self.assertEqual(len(load_active_analysis(self.database_path)), 1000)
+        self.assertEqual(list_prediction_summaries(self.database_path)[0]["model_sha256"], model_fingerprint(MODEL_PATH))
 
 
 if __name__ == "__main__":

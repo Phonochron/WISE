@@ -6,8 +6,9 @@ from unittest.mock import patch
 from werkzeug.security import check_password_hash
 
 from deploy import prepare_deployment
-from app import app, _client_rate_key
+from app import app
 from wise_ai.data_store import get_user_by_name
+from wise_ai.web.access import client_rate_key
 
 
 class DeployTests(unittest.TestCase):
@@ -51,6 +52,6 @@ class DeployTests(unittest.TestCase):
     def test_rate_limit_key_uses_railway_client_ip_only_in_deployment(self):
         with app.test_request_context("/login", headers={"X-Real-IP": "203.0.113.8"}, environ_base={"REMOTE_ADDR": "127.0.0.1"}):
             with patch.dict("os.environ", {}, clear=True):
-                self.assertEqual(_client_rate_key(), "127.0.0.1")
+                self.assertEqual(client_rate_key(), "127.0.0.1")
             with patch.dict("os.environ", {"RAILWAY_ENVIRONMENT_ID": "production"}):
-                self.assertEqual(_client_rate_key(), "203.0.113.8")
+                self.assertEqual(client_rate_key(), "203.0.113.8")

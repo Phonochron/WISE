@@ -9,7 +9,7 @@
   <p>Gunakan password yang mudah Anda ingat dan sulit ditebak orang lain, minimal 12 karakter.</p>
   {% if saved %}<div class="alert alert-success" role="status">Password berhasil diganti.</div>{% endif %}
   {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
-  <form method="post" action="{{ url_for('account') }}">
+  <form method="post" action="{{ url_for('accounts.account') }}">
     <input type="hidden" name="review_token" value="{{ review_token }}">
     <label class="form-label" for="current-password">Password saat ini</label>
     <input class="form-control" id="current-password" name="current_password" type="password" autocomplete="current-password" required>

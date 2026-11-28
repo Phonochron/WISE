@@ -9,11 +9,11 @@
     <p class="hero-description">WISE AI membantu tim retail membaca data stok dan penjualan, menemukan produk yang perlu perhatian, lalu meninjau rekomendasi tindakan dalam satu tempat.</p>
     <div class="hero-actions">
       {% if config.AUTH_REQUIRED and not g.user %}
-      <a href="{{ url_for('signup') }}" class="btn btn-primary">Sign up <span aria-hidden="true">↗</span></a>
-      <a href="{{ url_for('login') }}" class="btn btn-outline-primary">Sign in</a>
+      <a href="{{ url_for('accounts.signup') }}" class="btn btn-primary">Sign up <span aria-hidden="true">↗</span></a>
+      <a href="{{ url_for('accounts.login') }}" class="btn btn-outline-primary">Sign in</a>
       {% else %}
-      <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Buka dashboard <span aria-hidden="true">↗</span></a>
-      {% if not config.AUTH_REQUIRED or g.user.role == 'admin' %}<a href="{{ url_for('upload') }}" class="btn btn-outline-primary">Import data stok</a>{% endif %}
+      <a href="{{ url_for('operations.dashboard') }}" class="btn btn-primary">Buka dashboard <span aria-hidden="true">↗</span></a>
+      {% if not config.AUTH_REQUIRED or g.user.role == 'admin' %}<a href="{{ url_for('operations.upload') }}" class="btn btn-outline-primary">Import data stok</a>{% endif %}
       {% endif %}
     </div>
     <p class="hero-note">{% if config.AUTH_REQUIRED and not g.user %}Kenali cara kerja WISE AI di sini. Akses data cabang diberikan setelah pendaftaran disetujui admin.{% else %}Mulai dengan dataset contoh, lalu gunakan data Anda sendiri melalui halaman Import data.{% endif %}</p>

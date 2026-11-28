@@ -7,10 +7,12 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-from app import app, load_processed_data
+from app import app
 from wise_ai.config import FEATURE_COLUMNS, get_server_config
 from wise_ai.prediction_engine import predict_single_product, run_full_pipeline
 from wise_ai.validation import InputValidationError
+from wise_ai.web import create_app
+from wise_ai.web.batch import load_processed_data
 
 
 SAMPLE = {
@@ -97,8 +99,10 @@ class PipelineTests(unittest.TestCase):
                 get_server_config()
 
     def test_bundled_dataset_can_run_full_pipeline(self):
-        with tempfile.TemporaryDirectory() as directory, patch.dict(app.config, {"DATABASE_PATH": str(Path(directory) / "wise.db")}):
-            result = load_processed_data()
+        with tempfile.TemporaryDirectory() as directory:
+            application = create_app({"DATABASE_PATH": str(Path(directory) / "wise.db")})
+            with application.app_context():
+                result = load_processed_data()
         self.assertGreater(len(result), 0)
         self.assertTrue(set(FEATURE_COLUMNS).issubset(result.columns))
         self.assertTrue({"waste_proba", "risk_level", "action_discount"}.issubset(result.columns))

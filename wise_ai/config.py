@@ -5,7 +5,7 @@ import os
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Path model machine learning
-MODEL_PATH = BASE_DIR / "models" / "wise_model.pkl"
+MODEL_PATH = BASE_DIR / "models" / "wise_model.ubj"
 
 # Path dataset (kalau load dari raw)
 RAW_DATA_PATH = BASE_DIR / "data" / "raw" / "dataset_1000.xlsx"

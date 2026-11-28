@@ -1,8 +1,9 @@
 # wise_ai/prediction_engine.py
 
-import joblib
-import pandas as pd
 from threading import Lock
+
+import pandas as pd
+from xgboost import XGBClassifier
 
 from .config import MODEL_PATH, RISK_THRESHOLD_HIGH, RISK_THRESHOLD_MEDIUM
 from .data_preprocessing import prepare_features, prepare_single_record
@@ -13,7 +14,7 @@ _model_cache_key = None
 _model_lock = Lock()
 
 
-def load_model():
+def load_model() -> XGBClassifier:
     """Reload the model if its artifact changes while the server is running."""
     global _model_cache, _model_cache_key
     stat = MODEL_PATH.stat()
@@ -21,7 +22,8 @@ def load_model():
     if _model_cache_key != key:
         with _model_lock:
             if _model_cache_key != key:
-                loaded = joblib.load(MODEL_PATH)
+                loaded = XGBClassifier()
+                loaded.load_model(MODEL_PATH)
                 _model_cache = loaded
                 _model_cache_key = key
     return _model_cache

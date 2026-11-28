@@ -208,12 +208,16 @@ def list_imports(database_path: str | Path, branch: str | None = None) -> list[d
     return [dict(row) for row in rows]
 
 
+def _select_active_import(connection: sqlite3.Connection) -> sqlite3.Row | None:
+    return connection.execute(
+        "SELECT id, filename, imported_at, row_count FROM dataset_imports ORDER BY id DESC LIMIT 1"
+    ).fetchone()
+
+
 def get_active_import(database_path: str | Path) -> dict | None:
     with closing(_connect(database_path)) as connection:
         _initialize(connection)
-        row = connection.execute(
-            "SELECT id, filename, imported_at, row_count FROM dataset_imports ORDER BY id DESC LIMIT 1"
-        ).fetchone()
+        row = _select_active_import(connection)
     return dict(row) if row else None
 
 
@@ -227,17 +231,26 @@ def get_import(database_path: str | Path, import_id: int) -> dict | None:
     return dict(row) if row else None
 
 
-def load_active_analysis(database_path: str | Path) -> pd.DataFrame | None:
+def load_active_batch(database_path: str | Path) -> tuple[dict, pd.DataFrame] | None:
+    """Read metadata and analyzed products for the same import ID."""
     with closing(_connect(database_path)) as connection:
         _initialize(connection)
-        active = connection.execute("SELECT id FROM dataset_imports ORDER BY id DESC LIMIT 1").fetchone()
+        active = _select_active_import(connection)
         if active is None:
             return None
         rows = connection.execute(
             "SELECT analyzed_json FROM product_records WHERE import_id = ? ORDER BY row_number",
             (active["id"],),
         ).fetchall()
-    return pd.DataFrame([json.loads(row["analyzed_json"]) for row in rows])
+    return dict(active), pd.DataFrame([json.loads(row["analyzed_json"]) for row in rows])
+
+
+def load_active_analysis(database_path: str | Path) -> pd.DataFrame | None:
+    batch = load_active_batch(database_path)
+    if batch is None:
+        return None
+    _, analysis = batch
+    return analysis
 
 
 def get_product_record(database_path: str | Path, import_id: int, row_number: int) -> dict | None:

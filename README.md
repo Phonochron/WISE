@@ -23,8 +23,8 @@ Pengguna utama yang dituju adalah pengelola stok, manajer cabang, dan tim operas
 | Prediksi dataset | Memproses seluruh baris dataset Excel menggunakan model tersimpan dan memberi label risiko `Low`, `Medium`, atau `High`. | Pipeline backend untuk dashboard dan API data |
 | Rekomendasi tindakan | Menghasilkan saran persentase diskon, redistribusi, donasi, dan promosi resep berdasarkan aturan. Dashboard saat ini menampilkan diskon, redistribusi, dan donasi. | Pipeline backend dan `/dashboard` |
 | Dashboard KPI | Menampilkan jumlah produk, jumlah produk berisiko tinggi, dan akumulasi *waste* historis apabila datanya tersedia. | `/dashboard` |
-| Produk kritis | Menampilkan seluruh produk berisiko `High` dalam tabel yang dapat digulir, diurutkan menurut probabilitas *waste*. | `/dashboard` |
-| Alert produk | Menampilkan seluruh produk yang mendekati kedaluwarsa atau berisiko `High` dalam panel yang dapat digulir. | `/dashboard` |
+| Produk kritis | Menampilkan hingga 20 produk berisiko `High` dengan probabilitas *waste* tertinggi, serta tautan ke daftar terfilter. | `/dashboard` |
+| Alert produk | Menampilkan hingga 20 produk yang mendekati kedaluwarsa atau berisiko `High`, serta tautan ke daftar terfilter. | `/dashboard` |
 | Analitik cabang dan kategori | Menampilkan tabel dan grafik batang probabilitas *waste* rata-rata per cabang dan kategori, serta metrik stok terkait. Grafik dirender langsung oleh server. | `/dashboard` |
 | API data | Menyediakan produk kritis, alert, performa cabang, dan efisiensi stok dalam format JSON. | `/api/data/*` |
 | Import data | Memvalidasi CSV/XLSX, menjalankan analisis, lalu menyimpan hasil sebagai dataset aktif. Impor yang gagal tidak mengganti data sebelumnya. | `/upload` |
@@ -112,12 +112,19 @@ Untuk data dashboard, dataset juga perlu menyediakan identitas dan pengelompokan
 ## Teknologi dan struktur proyek
 
 - **Backend:** Python dan Flask.
-- **Data dan ML:** pandas, scikit-learn, XGBoost, joblib, serta SQLite untuk menyimpan hasil impor. Model tersimpan pada `models/wise_model.pkl`.
+- **Data dan ML:** pandas, scikit-learn, XGBoost, serta SQLite untuk menyimpan hasil impor. Model tersimpan pada `models/wise_model.ubj` dalam format native XGBoost.
 - **Frontend:** template Jinja, Bootstrap, CSS, dan JavaScript. Grafik batang dashboard dirender oleh template tanpa dependensi grafik eksternal.
 
 ```text
-app.py                       Route halaman, API, dan pipeline aplikasi
+app.py                       Entry point server lokal dan WSGI
 wise_ai/
+  web/
+    __init__.py              Pembuatan dan konfigurasi aplikasi Flask
+    access.py                Aturan akses akun dan cabang serta header keamanan
+    accounts.py              Route login, akun, dan administrasi
+    operations.py            Route dashboard, produk, impor, dan laporan
+    api.py                   Route prediksi dan data JSON
+    batch.py                 Pemilihan batch data untuk halaman dan API
   config.py                  Path, fitur model, dan ambang risiko
   data_preprocessing.py      Pembacaan Excel dan persiapan fitur
   prediction_engine.py       Prediksi probabilitas dan klasifikasi risiko
@@ -209,6 +216,8 @@ Untuk membuat `WISE_SECRET_KEY` di komputer sendiri: `python -c "import secrets;
 
 Buka `/model-monitoring` untuk melihat maksimal 12 batch terbaru. Halaman ini menampilkan proporsi risiko tinggi, skor rata-rata, dan komposisi label risiko. Import baru menyimpan SHA-256 artefak model; import lama menampilkan “Belum tercatat”. Perbedaan antar batch dapat disebabkan perubahan komposisi produk atau model. Angka ini **bukan metrik akurasi** dan tidak membuktikan bahwa model mengalami *drift* statistik.
 
+Artefak `.ubj` dikonversi dari model lama dengan XGBoost 2.0.3. Probabilitas, label risiko, dan rekomendasi diverifikasi sama pada 1.000 baris dataset contoh. Perubahan format menghasilkan SHA-256 baru. Riwayat impor dan evaluasi tetap mencatat hash artefak yang dipakai saat itu. Notebook `02_train_model.ipynb` menyimpan hasil pelatihan dalam format `.ubj`.
+
 Untuk menghitung performa prediksi, sediakan file CSV/XLSX **terpisah dari data pelatihan** dengan kolom upload wajib dan `Waste_Flag` berisi 0 atau 1 untuk setiap baris. File perlu memuat kedua kelas label. Jalankan:
 
 ```powershell
@@ -252,15 +261,14 @@ API prediksi menerima JSON object berisi delapan fitur numerik. Field yang hilan
 
 ## Batasan implementasi saat ini
 
-- Dashboard memakai hasil impor terbaru dari SQLite. Sebelum upload pertama, dashboard menghitung hasil dataset Excel bawaan saat request masuk. Belum ada pembaruan otomatis atau sumber data stok langsung; istilah “real-time” pada teks antarmuka belum mencerminkan mekanisme data saat ini.
+- Dashboard memakai hasil impor terbaru dari SQLite. Sebelum upload pertama, hasil analisis dataset contoh dipakai ulang dari cache memori per proses. Cache diisi pada akses pertama dan diperbarui saat file dataset atau model berubah. Data stok operasional diperbarui melalui impor.
 - Laporan hasil hanya mencakup produk yang diisi manual dalam satu batch. Nilai rupiah dapat kosong dan tidak boleh diartikan sebagai total lengkap seluruh stok.
 - Alert tampil di dashboard/API. Belum ada pengiriman notifikasi melalui email, pesan, atau kanal lain.
 - Keputusan dan hasil dapat dicatat, tetapi belum ada perubahan harga, pemindahan stok, penyaluran donasi, verifikasi tindakan, atau pengukuran dampak kausal secara otomatis.
 - Autentikasi, pembatasan cabang, pengelolaan akun admin, dan ganti password mandiri tersedia dalam mode operasional. Belum ada pemulihan password yang terlupa, audit login persisten, izin lebih rinci, atau integrasi identitas organisasi. Pembatas percobaan login saat ini berada di memori proses.
 - Upload dibatasi 10 MB, 10.000 baris, dan untuk XLSX jumlah entri serta ukuran dekompresi; file tetap perlu diperlakukan sebagai data tidak tepercaya. Deployment nyata masih memerlukan reverse proxy HTTPS, backup, monitoring eksternal, serta peninjauan keamanan sesuai lingkungan.
 - Dataset contoh memiliki 73 baris dengan `Sold_Quantity` lebih besar daripada `Initial_Stock`; aturan keseimbangan stok belum diterapkan sampai kualitas data sumber dibereskan.
-- Model `.pkl` saat ini dapat dimuat, tetapi XGBoost mengeluarkan peringatan kompatibilitas serialisasi. Model sebaiknya diekspor ulang dan diuji dengan versi XGBoost yang dipakai untuk deployment.
-- Belum tersedia dataset operasional berlabel yang terbukti independen dari pelatihan. Pemantauan batch menunjukkan distribusi prediksi, sedangkan evaluasi nyata memerlukan label hasil yang benar dan data representatif. Artefak `.pkl` hanya boleh dimuat dari sumber tepercaya.
+- Belum tersedia dataset operasional berlabel yang terbukti independen dari pelatihan. Pemantauan batch menunjukkan distribusi prediksi, sedangkan evaluasi nyata memerlukan label hasil yang benar dan data representatif.
 
 ## Arah pengembangan berikutnya
 

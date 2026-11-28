@@ -20,7 +20,7 @@
 <a class="skip-link" href="#main-content">Lewati ke konten</a>
 <nav class="navbar navbar-expand-lg site-nav" aria-label="Navigasi utama">
   <div class="container app-container">
-    <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('index') }}">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('operations.index') }}">
       <span class="brand-mark"><img src="{{ url_for('static', filename='img/logo.png') }}" alt="" class="brand-logo"></span>
       <span class="brand-name">WISE <span>AI</span></span>
     </a>
@@ -32,28 +32,28 @@
     <div class="collapse navbar-collapse" id="navbarNav">
       {% if not config.AUTH_REQUIRED or g.user %}
       <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-        {% if config.AUTH_REQUIRED and g.user.role == 'admin' %}<li class="nav-item"><a class="nav-link {% if request.endpoint in ['admin', 'admin_save_user'] %}active{% endif %}" {% if request.endpoint in ['admin', 'admin_save_user'] %}aria-current="page"{% endif %} href="{{ url_for('admin') }}">Admin</a></li>{% endif %}
+        {% if config.AUTH_REQUIRED and g.user.role == 'admin' %}<li class="nav-item"><a class="nav-link {% if request.endpoint in ['accounts.admin', 'accounts.admin_save_user'] %}active{% endif %}" {% if request.endpoint in ['accounts.admin', 'accounts.admin_save_user'] %}aria-current="page"{% endif %} href="{{ url_for('accounts.admin') }}">Admin</a></li>{% endif %}
         <li class="nav-item">
-          <a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}" {% if request.endpoint == 'index' %}aria-current="page"{% endif %} href="{{ url_for('index') }}">Beranda</a>
+          <a class="nav-link {% if request.endpoint == 'operations.index' %}active{% endif %}" {% if request.endpoint == 'operations.index' %}aria-current="page"{% endif %} href="{{ url_for('operations.index') }}">Beranda</a>
         </li>
         <li class="nav-item">
-          <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}" {% if request.endpoint == 'dashboard' %}aria-current="page"{% endif %} href="{{ url_for('dashboard') }}">Dashboard</a>
+          <a class="nav-link {% if request.endpoint == 'operations.dashboard' %}active{% endif %}" {% if request.endpoint == 'operations.dashboard' %}aria-current="page"{% endif %} href="{{ url_for('operations.dashboard') }}">Dashboard</a>
         </li>
-        <li class="nav-item"><a class="nav-link {% if request.endpoint == 'reports' %}active{% endif %}" {% if request.endpoint == 'reports' %}aria-current="page"{% endif %} href="{{ url_for('reports') }}">Laporan</a></li>
-        <li class="nav-item"><a class="nav-link {% if request.endpoint == 'model_monitoring' %}active{% endif %}" {% if request.endpoint == 'model_monitoring' %}aria-current="page"{% endif %} href="{{ url_for('model_monitoring') }}">Model</a></li>
+        <li class="nav-item"><a class="nav-link {% if request.endpoint == 'operations.reports' %}active{% endif %}" {% if request.endpoint == 'operations.reports' %}aria-current="page"{% endif %} href="{{ url_for('operations.reports') }}">Laporan</a></li>
+        <li class="nav-item"><a class="nav-link {% if request.endpoint == 'operations.model_monitoring' %}active{% endif %}" {% if request.endpoint == 'operations.model_monitoring' %}aria-current="page"{% endif %} href="{{ url_for('operations.model_monitoring') }}">Model</a></li>
         <li class="nav-item">
-          <a class="nav-link {% if request.endpoint in ['products', 'product_detail'] %}active{% endif %}" {% if request.endpoint in ['products', 'product_detail'] %}aria-current="page"{% endif %} href="{{ url_for('products') }}">Produk</a>
+          <a class="nav-link {% if request.endpoint in ['operations.products', 'operations.product_detail'] %}active{% endif %}" {% if request.endpoint in ['operations.products', 'operations.product_detail'] %}aria-current="page"{% endif %} href="{{ url_for('operations.products') }}">Produk</a>
         </li>
         {% if not config.AUTH_REQUIRED or g.user.role == 'admin' %}<li class="nav-item">
-          <a class="nav-link nav-link-action {% if request.endpoint == 'upload' %}active{% endif %}" {% if request.endpoint == 'upload' %}aria-current="page"{% endif %} href="{{ url_for('upload') }}">Import data</a>
+          <a class="nav-link nav-link-action {% if request.endpoint == 'operations.upload' %}active{% endif %}" {% if request.endpoint == 'operations.upload' %}aria-current="page"{% endif %} href="{{ url_for('operations.upload') }}">Import data</a>
         </li>{% endif %}
-        {% if config.AUTH_REQUIRED %}<li class="nav-item"><a class="nav-link {% if request.endpoint == 'account' %}active{% endif %}" {% if request.endpoint == 'account' %}aria-current="page"{% endif %} href="{{ url_for('account') }}">Akun</a></li><li class="nav-item"><form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="review_token" value="{{ session.review_token }}"><button class="nav-link btn btn-link" type="submit">Keluar ({{ g.user.username }})</button></form></li>{% endif %}
+        {% if config.AUTH_REQUIRED %}<li class="nav-item"><a class="nav-link {% if request.endpoint == 'accounts.account' %}active{% endif %}" {% if request.endpoint == 'accounts.account' %}aria-current="page"{% endif %} href="{{ url_for('accounts.account') }}">Akun</a></li><li class="nav-item"><form action="{{ url_for('accounts.logout') }}" method="post"><input type="hidden" name="review_token" value="{{ session.review_token }}"><button class="nav-link btn btn-link" type="submit">Keluar ({{ g.user.username }})</button></form></li>{% endif %}
       </ul>
       {% else %}
       <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-        <li class="nav-item"><a class="nav-link active" href="{{ url_for('index') }}">Beranda</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('login') }}">Sign in</a></li>
-        <li class="nav-item"><a class="btn btn-primary" href="{{ url_for('signup') }}">Sign up</a></li>
+        <li class="nav-item"><a class="nav-link active" href="{{ url_for('operations.index') }}">Beranda</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('accounts.login') }}">Sign in</a></li>
+        <li class="nav-item"><a class="btn btn-primary" href="{{ url_for('accounts.signup') }}">Sign up</a></li>
       </ul>
       {% endif %}
     </div>

@@ -9,6 +9,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from app import app
 from wise_ai.data_store import get_product_outcome, get_user_by_name, list_signup_requests, save_analysis, save_product_outcome, save_user
+from wise_ai.web import create_app
 
 
 class OperationalAccessTests(unittest.TestCase):
@@ -115,6 +116,22 @@ class OperationalAccessTests(unittest.TestCase):
         self.client.post("/logout", data={"review_token": token})
         self.assertEqual(self.login("jakarta", "branch-password-123").status_code, 401)
         self.assertEqual(self.login("jakarta", "my-better-password-2026").location, "/dashboard")
+
+    def test_factory_keeps_login_attempts_separate_for_each_application(self):
+        config = {"AUTH_REQUIRED": True, "SESSION_COOKIE_SECURE": False, "DATABASE_PATH": self.db}
+        first = create_app(config).test_client()
+        second = create_app(config).test_client()
+
+        def login_with_unknown_user(client):
+            client.get("/login")
+            with client.session_transaction() as user_session:
+                token = user_session["login_token"]
+            return client.post("/login", data={"login_token": token, "username": "unknown"})
+
+        for _ in range(10):
+            self.assertEqual(login_with_unknown_user(first).status_code, 401)
+        self.assertEqual(login_with_unknown_user(first).status_code, 429)
+        self.assertEqual(login_with_unknown_user(second).status_code, 401)
 
     def test_public_landing_signup_requires_admin_approval(self):
         landing = self.client.get("/")

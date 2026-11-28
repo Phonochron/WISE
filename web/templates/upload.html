@@ -9,12 +9,12 @@
   </div>
 
   {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
-  {% if success %}<div class="alert alert-success" role="status">Data berhasil dianalisis dan menjadi dataset aktif. <a href="{{ url_for('dashboard') }}" class="alert-link">Lihat dashboard</a></div>{% endif %}
+  {% if success %}<div class="alert alert-success" role="status">Data berhasil dianalisis dan menjadi dataset aktif. <a href="{{ url_for('operations.dashboard') }}" class="alert-link">Lihat dashboard</a></div>{% endif %}
 
   <div class="import-layout">
     <section class="card import-card" aria-labelledby="upload-title">
       <div class="import-card-heading"><span class="step-number">01</span><div><h2 id="upload-title">Pilih file untuk dianalisis</h2><p>Format CSV atau Excel (.xlsx) · maksimal 10 MB · maksimal 10.000 baris</p></div></div>
-      <form action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data" id="uploadForm">
+      <form action="{{ url_for('operations.upload') }}" method="post" enctype="multipart/form-data" id="uploadForm">
         <input type="hidden" name="review_token" value="{{ review_token }}">
         <label for="data-file" class="form-label">File data stok</label>
         <div class="file-picker" id="file-picker">
@@ -28,7 +28,7 @@
         <div id="file-help" class="form-text">Pilih file dari perangkat Anda. Data saat ini tetap tersedia apabila impor gagal.</div>
         <div class="import-actions">
           <button type="submit" class="btn btn-primary">Upload &amp; analisis <span aria-hidden="true">↗</span></button>
-          <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary">Kembali ke dashboard</a>
+          <a href="{{ url_for('operations.dashboard') }}" class="btn btn-outline-primary">Kembali ke dashboard</a>
         </div>
       </form>
     </section>
@@ -45,7 +45,7 @@
 
   <div class="history-heading">
     <div><span class="eyebrow">AKTIVITAS DATA</span><h2>Riwayat impor</h2><p>Batch terbaru menjadi sumber dashboard dan API data.</p></div>
-    <a href="{{ url_for('export') }}" class="btn btn-outline-primary">Export hasil aktif</a>
+    <a href="{{ url_for('operations.export') }}" class="btn btn-outline-primary">Export hasil aktif</a>
   </div>
   {% if imports %}
   <div class="table-responsive history-table-wrap">
