@@ -12,7 +12,7 @@
 
   <div class="import-layout">
     <section class="card import-card" aria-labelledby="upload-title">
-      <div class="import-card-heading"><div><h2 id="upload-title">Pilih file stok</h2><p>CSV atau Excel (.xlsx) · Maksimal 10 MB dan 10.000 baris</p></div></div>
+      <div class="import-card-heading"><div><h2 id="upload-title">Pilih file stok</h2><p>CSV atau Excel (.xlsx) · Maksimal {{ config.UPLOAD_LIMIT_MB }} MB dan 10.000 baris</p></div></div>
       <form action="{{ url_for('operations.upload') }}" method="post" enctype="multipart/form-data" id="uploadForm">
         <input type="hidden" name="review_token" value="{{ review_token }}">
         <label for="data-file" class="form-label">File data stok</label>

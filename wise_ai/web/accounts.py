@@ -1,5 +1,6 @@
 """Account, authentication, and administration routes."""
 
+import hashlib
 import re
 import secrets
 import time
@@ -8,9 +9,10 @@ from threading import Lock
 from flask import Blueprint, abort, current_app, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from ..config import is_postgres_url
 from ..data_store import (
-    create_signup_request, get_active_import, get_user_by_name, list_imports,
-    list_model_evaluations, list_signup_requests, list_users, resolve_signup_request, save_user,
+    clear_auth_attempts, create_signup_request, get_active_import, get_user_by_name, list_imports,
+    list_model_evaluations, list_signup_requests, list_users, record_auth_attempt, resolve_signup_request, save_user,
 )
 from .access import client_rate_key, is_admin
 
@@ -20,6 +22,30 @@ bp = Blueprint("accounts", __name__)
 @bp.record_once
 def _initialize_rate_limit(state):
     state.app.extensions["wise_auth_attempts"] = ({}, Lock())
+
+
+def _allow_attempt(key: str) -> bool:
+    database = current_app.config["DATABASE_PATH"]
+    if is_postgres_url(database):
+        return record_auth_attempt(database, hashlib.sha256(key.encode()).hexdigest())
+    attempts, lock = current_app.extensions["wise_auth_attempts"]
+    now = time.monotonic()
+    with lock:
+        recent = [stamp for stamp in attempts.get(key, []) if now - stamp < 300]
+        if len(recent) >= 10:
+            return False
+        attempts[key] = [*recent, now]
+        return True
+
+
+def _reset_attempts(key: str) -> None:
+    database = current_app.config["DATABASE_PATH"]
+    if is_postgres_url(database):
+        clear_auth_attempts(database, hashlib.sha256(key.encode()).hexdigest())
+    else:
+        attempts, lock = current_app.extensions["wise_auth_attempts"]
+        with lock:
+            attempts.pop(key, None)
 
 
 @bp.route("/login", methods=["GET", "POST"])
@@ -33,21 +59,14 @@ def login():
     if not token or not secrets.compare_digest(token, session.get("login_token", "")):
         abort(400)
     key = client_rate_key()
-    attempts, lock = current_app.extensions["wise_auth_attempts"]
-    now = time.monotonic()
-    with lock:
-        recent = [stamp for stamp in attempts.get(key, []) if now - stamp < 300]
-        if len(recent) >= 10:
-            return render_template("login.html", login_token=token, error="Terlalu banyak percobaan. Coba lagi dalam 5 menit."), 429
-        recent.append(now)
-        attempts[key] = recent
+    if not _allow_attempt(key):
+        return render_template("login.html", login_token=token, error="Terlalu banyak percobaan. Coba lagi dalam 5 menit."), 429
     username = request.form.get("username", "")[:80]
     password = request.form.get("password", "")
     user = get_user_by_name(current_app.config["DATABASE_PATH"], username)
     if user is None or len(password) > 1024 or not check_password_hash(user["password_hash"], password):
         return render_template("login.html", login_token=token, error="Username atau password tidak valid."), 401
-    with lock:
-        attempts.pop(key, None)
+    _reset_attempts(key)
     session.clear()
     session["user_id"] = user["id"]
     session.permanent = True
@@ -72,14 +91,8 @@ def signup():
         )
         return render_template("signup.html", error="Sesi pendaftaran tidak valid. Buka formulir baru untuk mencoba lagi."), 400
     key = "signup:" + client_rate_key()
-    attempts, lock = current_app.extensions["wise_auth_attempts"]
-    now = time.monotonic()
-    with lock:
-        recent = [stamp for stamp in attempts.get(key, []) if now - stamp < 300]
-        if len(recent) >= 10:
-            return render_template("signup.html", signup_token=token, error="Terlalu banyak percobaan. Coba lagi dalam 5 menit."), 429
-        recent.append(now)
-        attempts[key] = recent
+    if not _allow_attempt(key):
+        return render_template("signup.html", signup_token=token, error="Terlalu banyak percobaan. Coba lagi dalam 5 menit."), 429
     username = request.form.get("username", "").strip()
     branch = request.form.get("branch", "").strip()
     password = request.form.get("password", "")

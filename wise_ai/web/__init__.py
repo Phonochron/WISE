@@ -6,26 +6,38 @@ from datetime import timedelta
 
 from flask import Flask
 
-from ..config import BASE_DIR
+from ..config import BASE_DIR, get_database_location, is_postgres_url
 from . import accounts, api, operations
 from .access import access_control, security_headers
 
 
 def create_app(config: dict | None = None) -> Flask:
+    on_vercel = os.getenv("VERCEL") == "1" and os.getenv("VERCEL_ENV") != "development"
+    database = get_database_location()
+    secret = os.getenv("WISE_SECRET_KEY")
+    if on_vercel:
+        if not is_postgres_url(database):
+            raise RuntimeError("Set WISE_DATABASE_URL to a PostgreSQL connection URL")
+        if not secret or len(secret) < 32:
+            raise RuntimeError("Set a persistent WISE_SECRET_KEY with at least 32 characters")
+
     app = Flask(
         __name__,
         template_folder=str(BASE_DIR / "web" / "templates"),
-        static_folder=str(BASE_DIR / "web" / "static"),
+        static_folder=str(BASE_DIR / "public" / "static"),
+        static_url_path="/static",
     )
     app.config.from_mapping(
-        DATABASE_PATH=os.getenv("WISE_DATABASE_PATH", str(BASE_DIR / "instance" / "wise.db")),
-        MAX_CONTENT_LENGTH=10 * 1024 * 1024,
-        SECRET_KEY=os.getenv("WISE_SECRET_KEY") or secrets.token_hex(32),
+        DATABASE_PATH=database,
+        ON_VERCEL=on_vercel,
+        UPLOAD_LIMIT_MB=4 if on_vercel else 10,
+        MAX_CONTENT_LENGTH=4_000_000 if on_vercel else 10 * 1024 * 1024,
+        SECRET_KEY=secret or secrets.token_hex(32),
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_HTTPONLY=True,
-        SESSION_COOKIE_SECURE=os.getenv("WISE_SECURE_COOKIES", "false").lower() == "true",
+        SESSION_COOKIE_SECURE=on_vercel or os.getenv("WISE_SECURE_COOKIES", "false").lower() == "true",
         PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
-        AUTH_REQUIRED=os.getenv("WISE_AUTH_REQUIRED", "false").lower() == "true",
+        AUTH_REQUIRED=on_vercel or os.getenv("WISE_AUTH_REQUIRED", "false").lower() == "true",
     )
     if config is not None:
         app.config.update(config)

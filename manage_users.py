@@ -2,12 +2,11 @@
 
 import argparse
 import getpass
-import os
 import secrets
-from pathlib import Path
 
 from werkzeug.security import generate_password_hash
 
+from wise_ai.config import get_database_location
 from wise_ai.data_store import save_user
 
 
@@ -33,7 +32,7 @@ def main() -> None:
         confirmation = getpass.getpass("Confirm password: ")
         if len(password) < 12 or password != confirmation:
             parser.error("password must be at least 12 characters and match confirmation")
-    database = os.getenv("WISE_DATABASE_PATH", str(Path(__file__).resolve().parent / "instance" / "wise.db"))
+    database = get_database_location()
     save_user(database, username, generate_password_hash(password), args.role, branch)
     print(f"Account {username} saved as {args.role}.")
     if args.generate_password:

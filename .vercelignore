@@ -1,0 +1,8 @@
+.venv/
+.vercel/
+instance/
+notebooks/
+tests/
+data/processed/
+.env
+.env.*

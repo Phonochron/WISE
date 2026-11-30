@@ -16,9 +16,10 @@ def is_admin() -> bool:
 
 
 def client_rate_key() -> str:
-    """Use Railway's client IP header only when running behind its edge proxy."""
-    if os.getenv("RAILWAY_ENVIRONMENT_ID"):
-        forwarded = request.headers.get("X-Real-IP", "")
+    """Use the platform-provided client IP when behind a managed proxy."""
+    if current_app.config["ON_VERCEL"] or os.getenv("RAILWAY_ENVIRONMENT_ID"):
+        header = "X-Vercel-Forwarded-For" if current_app.config["ON_VERCEL"] else "X-Real-IP"
+        forwarded = request.headers.get(header, "")
         try:
             return str(ipaddress.ip_address(forwarded))
         except ValueError:

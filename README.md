@@ -133,7 +133,7 @@ wise_ai/
   dashboard.py              KPI, produk kritis, dan performa cabang
   analytics.py              Ringkasan efisiensi stok per kategori
   import_data.py            Pembacaan dan validasi file upload
-  data_store.py             Penyimpanan hasil dan riwayat impor di SQLite
+  data_store.py             Penyimpanan hasil dan riwayat impor di SQLite atau PostgreSQL
   product_workflow.py       Filter produk dan daftar rekomendasi untuk peninjauan
   outcome_reporting.py      Validasi hasil manual dan agregasi laporan per batch
   model_monitoring.py       Ringkasan distribusi, hash artefak, dan metrik evaluasi
@@ -145,7 +145,9 @@ deploy.py                   Pemeriksaan konfigurasi dan bootstrap admin pada Rai
 Dockerfile                  Image Python/Gunicorn untuk deployment
 web/
   templates/                Template halaman
-  static/                   CSS, JavaScript, dan aset gambar
+public/static/              CSS, JavaScript, dan aset gambar untuk Flask dan Vercel
+migrate_database.py         Penyiapan PostgreSQL dan migrasi dari SQLite
+vercel.json                 Konfigurasi bundle Flask di Vercel
 data/raw/                   Dataset input bawaan
 instance/                   Database SQLite lokal (dibuat otomatis, diabaikan Git)
 models/                     Model ML tersimpan
@@ -191,6 +193,17 @@ Simpan `WISE_SECRET_KEY` di secret manager atau konfigurasi lingkungan yang pers
 
 Mode `python app.py` tetap untuk pengembangan lokal dan, bila `WISE_AUTH_REQUIRED` tidak diatur, tidak memerlukan login. Jangan membuka mode ini ke jaringan publik. Pada mode autentikasi, admin bisa melihat semua cabang dan melakukan impor/ekspor; akun cabang hanya bisa melihat data cabangnya serta mencatat keputusan dan hasil produk pada batch aktif. Periksa hak akses dan data cabang lagi sebelum penggunaan nyata. Database SQLite di `instance/` harus dicadangkan dan dibatasi aksesnya pada sistem operasi.
 
+### Deploy Flask ke Vercel
+
+Vercel menjalankan `app.py` sebagai satu Flask Function. Aset antarmuka berada di `public/static/` dan tetap menggunakan URL `/static/?`. Model dan dataset contoh disertakan dalam deployment. Mode Vercel mengaktifkan login serta cookie HTTPS dan memakai PostgreSQL untuk data operasional.
+
+1. Siapkan database PostgreSQL khusus WISE AI. Gunakan URL koneksi yang mewajibkan TLS untuk database remote, misalnya dengan `sslmode=require`. Pasang dependensi dengan `python -m pip install -r requirements.txt`, lalu atur `WISE_DATABASE_URL` di terminal lokal sebelum menyiapkan database.
+2. Untuk database baru, jalankan `python migrate_database.py` lalu `python manage_users.py admin --role admin`. Jika ingin membawa akun, impor stok dan riwayat yang sudah ada, jalankan `python migrate_database.py --from-sqlite instance/wise.db` dengan lokasi SQLite yang benar. Migrasi membaca SQLite dan menyalin data dalam satu transaksi ke PostgreSQL yang kosong. Jika sumber sudah punya admin, gunakan akun tersebut.
+3. Di Vercel, impor repo GitHub dan gunakan preset **Flask** dengan direktori root repository. Aktifkan **Automatically expose System Environment Variables**. Isi `WISE_DATABASE_URL` dan `WISE_SECRET_KEY` di pengaturan environment. Buat kunci sesi dengan `python -c "import secrets; print(secrets.token_urlsafe(48))"` dan simpan nilai yang sama untuk setiap instance dalam satu environment. Gunakan database terpisah untuk Preview dan Production jika keduanya diaktifkan.
+4. Setelah deploy, cek `/health`, login admin, pendaftaran dan persetujuan akun cabang, impor stok, lalu unduh laporan. Vercel membatasi ukuran body Function. WISE menggunakan batas **4 MB untuk request impor**, termasuk pembungkus formulir multipart. Ekspor XLSX juga mengikuti batas respons Vercel. Batas 10.000 baris tetap berlaku.
+
+Untuk pengembangan lokal dengan SQLite, jalankan `python app.py` tanpa `WISE_DATABASE_URL`. Untuk menguji PostgreSQL lokal, gunakan variabel tersebut dan siapkan skemanya dengan perintah yang sama.
+
 ### Deploy ke Railway
 
 `Dockerfile` menjalankan Flask melalui Gunicorn pada `PORT` yang diberikan Railway. `deploy.py` memastikan autentikasi dan cookie HTTPS aktif, menyimpan SQLite pada volume, serta membuat admin pertama bila database masih baru. Server memakai **satu worker dan satu replika** karena SQLite serta pembatas percobaan login masih lokal pada satu proses. Jangan menjalankan replika tambahan dengan database ini.
@@ -228,7 +241,7 @@ Perintah mencetak JSON berisi jumlah sampel/kelas positif, ROC AUC, average prec
 
 ### Mengimpor dan mengekspor data
 
-1. Buka `/upload` dan pilih CSV atau XLSX dengan ukuran maksimal 10 MB dan 10.000 baris.
+1. Buka `/upload` dan pilih CSV atau XLSX dengan maksimal 10.000 baris. Batas request adalah 10 MiB pada server lokal dan 4 MB pada Vercel.
 2. Sediakan kolom `Product_ID`, `Product_Name`, `Branch`, `Category`, dan delapan fitur model yang disebutkan di atas. `Waste_Amount` boleh ditambahkan untuk KPI historis. Kolom tambahan lain dipertahankan dalam hasil.
 3. Setelah validasi dan prediksi berhasil, batch tersebut menjadi data aktif untuk dashboard, API data, dan export. Batch sebelumnya tetap tercatat dalam riwayat. Sebelum upload pertama, aplikasi memakai dataset contoh bawaan.
 4. Gunakan `/export` untuk mengunduh hasil aktif. Teks yang berpotensi menjadi formula spreadsheet diubah menjadi teks biasa pada file export.
@@ -266,7 +279,7 @@ API prediksi menerima JSON object berisi delapan fitur numerik. Field yang hilan
 - Alert tampil di dashboard/API. Belum ada pengiriman notifikasi melalui email, pesan, atau kanal lain.
 - Keputusan dan hasil dapat dicatat, tetapi belum ada perubahan harga, pemindahan stok, penyaluran donasi, verifikasi tindakan, atau pengukuran dampak kausal secara otomatis.
 - Autentikasi, pembatasan cabang, pengelolaan akun admin, dan ganti password mandiri tersedia dalam mode operasional. Belum ada pemulihan password yang terlupa, audit login persisten, izin lebih rinci, atau integrasi identitas organisasi. Pembatas percobaan login saat ini berada di memori proses.
-- Upload dibatasi 10 MB, 10.000 baris, dan untuk XLSX jumlah entri serta ukuran dekompresi; file tetap perlu diperlakukan sebagai data tidak tepercaya. Deployment nyata masih memerlukan reverse proxy HTTPS, backup, monitoring eksternal, serta peninjauan keamanan sesuai lingkungan.
+- Upload dibatasi sesuai lingkungan, maksimal 10.000 baris, dan untuk XLSX jumlah entri serta ukuran dekompresi; file tetap perlu diperlakukan sebagai data tidak tepercaya. Deployment nyata masih memerlukan reverse proxy HTTPS, backup, monitoring eksternal, serta peninjauan keamanan sesuai lingkungan.
 - Dataset contoh memiliki 73 baris dengan `Sold_Quantity` lebih besar daripada `Initial_Stock`; aturan keseimbangan stok belum diterapkan sampai kualitas data sumber dibereskan.
 - Belum tersedia dataset operasional berlabel yang terbukti independen dari pelatihan. Pemantauan batch menunjukkan distribusi prediksi, sedangkan evaluasi nyata memerlukan label hasil yang benar dan data representatif.
 

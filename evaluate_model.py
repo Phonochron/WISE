@@ -2,13 +2,12 @@
 
 import argparse
 import json
-import os
 from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
 
-from wise_ai.config import BASE_DIR, MODEL_PATH, RAW_DATA_PATH
+from wise_ai.config import BASE_DIR, MODEL_PATH, RAW_DATA_PATH, get_database_location
 from wise_ai.import_data import read_uploaded_data
 from wise_ai.data_store import save_model_evaluation
 from wise_ai.model_monitoring import evaluate_predictions, model_fingerprint
@@ -58,7 +57,7 @@ def main() -> None:
     }
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
     if args.save_to_db:
-        database = os.getenv("WISE_DATABASE_PATH", str(BASE_DIR / "instance" / "wise.db"))
+        database = get_database_location()
         report_id = save_model_evaluation(database, report)
         print(f"Evaluation #{report_id} saved to model monitoring history")
     if args.output:

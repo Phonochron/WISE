@@ -242,7 +242,7 @@ def file_too_large(_error):
     return render_template(
         "upload.html",
         imports=list_imports(current_app.config["DATABASE_PATH"]),
-        error="File melebihi batas 10 MB.",
+        error=f'File melebihi batas {current_app.config["UPLOAD_LIMIT_MB"]} MB.',
         review_token=session.get("review_token", ""),
     ), 413
 

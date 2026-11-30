@@ -29,6 +29,16 @@ RISK_THRESHOLD_MEDIUM = 0.4
 ALERT_EXPIRY_DAYS = 3
 
 
+def is_postgres_url(location: str | Path) -> bool:
+    return isinstance(location, str) and location.startswith(("postgresql://", "postgres://"))
+
+
+def get_database_location() -> str:
+    return os.getenv("WISE_DATABASE_URL") or os.getenv(
+        "WISE_DATABASE_PATH", str(BASE_DIR / "instance" / "wise.db")
+    )
+
+
 def get_server_config() -> dict:
     """Read local server settings when the development server starts."""
     host = os.getenv("WISE_HOST", "127.0.0.1")
