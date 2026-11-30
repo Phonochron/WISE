@@ -61,6 +61,7 @@ class OperationalAccessTests(unittest.TestCase):
         self.assertEqual(dashboard.status_code, 200)
         self.assertNotIn(b'href="/admin"', dashboard.data)
         self.assertIn(b'href="/account"', dashboard.data)
+        self.assertIn(b'<details class="site-more">', dashboard.data)
         self.assertNotIn(b"Roti", dashboard.data)
         self.assertIn(b"Apel", products.data)
         self.assertNotIn(b"Roti", products.data)

@@ -14,6 +14,7 @@ from werkzeug.security import generate_password_hash
 
 from migrate_database import prepare_database
 from test_import_flow import sample_dataframe
+from wise_ai import data_store
 from wise_ai.config import FEATURE_COLUMNS
 from wise_ai.data_store import (
     clear_auth_attempts, create_signup_request, get_active_import, get_product_outcome,
@@ -119,6 +120,18 @@ class PostgresParityTests(unittest.TestCase):
             self.assertIn(b"Apel", products.data)
             self.assertNotIn(b"Roti", products.data)
             self.assertEqual(client.get("/upload").status_code, 403)
+            opened = []
+            connect_for_request = data_store._connect
+
+            def track_connection(database):
+                connection = connect_for_request(database)
+                opened.append(connection)
+                return connection
+
+            with patch.object(data_store, "_connect", side_effect=track_connection):
+                self.assertEqual(client.get("/model-monitoring").status_code, 200)
+            self.assertEqual(len(opened), 1)
+            self.assertTrue(opened[0].closed)
             self.assertTrue(all(record_auth_attempt(target, "test-key") for _ in range(10)))
             self.assertFalse(record_auth_attempt(target, "test-key"))
             clear_auth_attempts(target, "test-key")

@@ -2,7 +2,8 @@
 
 import json
 import sqlite3
-from contextlib import closing
+from contextlib import closing, contextmanager
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path
@@ -28,6 +29,34 @@ def _connect(database_path: str | Path):
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     return connection
+
+
+_request_connections = ContextVar("wise_request_connections", default=None)
+
+
+@contextmanager
+def request_database_scope():
+    """Share PostgreSQL connections within one request and always close them afterward."""
+    connections = {}
+    token = _request_connections.set(connections)
+    try:
+        yield
+    finally:
+        _request_connections.reset(token)
+        for connection in connections.values():
+            connection.close()
+
+
+@contextmanager
+def _connection(database_path: str | Path):
+    connections = _request_connections.get()
+    if connections is None or not is_postgres_url(database_path):
+        with closing(_connect(database_path)) as connection:
+            yield connection
+        return
+    if database_path not in connections:
+        connections[database_path] = _connect(database_path)
+    yield connections[database_path]
 
 
 TEAM_SCHEMA_LOCK = 8472641
@@ -147,7 +176,7 @@ def initialize_postgres(connection) -> None:
 
 
 def record_auth_attempt(database_url: str, key: str) -> bool:
-    with closing(_connect(database_url)) as connection, connection.transaction():
+    with _connection(database_url) as connection, connection.transaction():
         connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (key,))
         connection.execute("DELETE FROM auth_attempts WHERE attempted_at <= now() - interval '5 minutes'")
         count = connection.execute("SELECT COUNT(*) AS total FROM auth_attempts WHERE rate_key = %s", (key,))
@@ -158,7 +187,7 @@ def record_auth_attempt(database_url: str, key: str) -> bool:
 
 
 def clear_auth_attempts(database_url: str, key: str) -> None:
-    with closing(_connect(database_url)) as connection, connection.transaction():
+    with _connection(database_url) as connection, connection.transaction():
         connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (key,))
         connection.execute("DELETE FROM auth_attempts WHERE rate_key = %s", (key,))
 
@@ -208,7 +237,7 @@ def _utc_now() -> str:
 
 def save_analysis(database_path: str | Path, filename: str, analyzed: pd.DataFrame, model_sha256: str | None = None) -> int:
     records = json.loads(analyzed.to_json(orient="records", double_precision=15))
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
         with _transaction(connection):
             cursor = _execute(connection,
@@ -235,41 +264,45 @@ def list_prediction_summaries(database_path: str | Path, branch: str | None = No
     batches = list_imports(database_path, branch)[:limit]
     if not batches:
         return []
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
+        batch_ids = tuple(batch["id"] for batch in batches)
+        placeholders = ", ".join("?" for _ in batch_ids)
+        branch_filter = f" AND {_json_field(connection, 'Branch')} = ?" if branch is not None else ""
+        parameters = batch_ids if branch is None else (branch, *batch_ids)
+        risk = _json_field(connection, "risk_level")
+        probability = _json_field(connection, "waste_proba")
+        rows = _execute(connection,
+            f"""SELECT i.id AS import_id, versions.artifact_sha256,
+                       AVG(CAST({probability} AS DOUBLE PRECISION)) AS average_probability,
+                       SUM(CASE WHEN {risk} = 'High' THEN 1 ELSE 0 END) AS high_count,
+                       SUM(CASE WHEN {risk} = 'Medium' THEN 1 ELSE 0 END) AS medium_count,
+                       SUM(CASE WHEN {risk} = 'Low' THEN 1 ELSE 0 END) AS low_count
+                FROM dataset_imports AS i
+                LEFT JOIN product_records AS p ON p.import_id = i.id{branch_filter}
+                LEFT JOIN import_model_versions AS versions ON versions.import_id = i.id
+                WHERE i.id IN ({placeholders})
+                GROUP BY i.id, versions.artifact_sha256""",
+            parameters,
+        ).fetchall()
+        summaries = {row["import_id"]: dict(row) for row in rows}
         for batch in batches:
-            where = "p.import_id = ?"
-            parameters: tuple = (batch["id"],)
-            if branch is not None:
-                where += f" AND {_json_field(connection, 'Branch')} = ?"
-                parameters += (branch,)
-            risk = _json_field(connection, "risk_level")
-            probability = _json_field(connection, "waste_proba")
-            row = _execute(connection,
-                f"""SELECT AVG(CAST({probability} AS DOUBLE PRECISION)) AS average_probability,
-                           SUM(CASE WHEN {risk} = 'High' THEN 1 ELSE 0 END) AS high_count,
-                           SUM(CASE WHEN {risk} = 'Medium' THEN 1 ELSE 0 END) AS medium_count,
-                           SUM(CASE WHEN {risk} = 'Low' THEN 1 ELSE 0 END) AS low_count
-                    FROM product_records AS p WHERE {where}""",
-                parameters,
-            ).fetchone()
-            version = _execute(connection,
-                "SELECT artifact_sha256 FROM import_model_versions WHERE import_id = ?",
-                (batch["id"],),
-            ).fetchone()
+            row = summaries.get(batch["id"], {})
+            average = row.get("average_probability")
+            high_count = row.get("high_count", 0)
             batch.update({
-                "average_probability": round(row["average_probability"], 4) if row["average_probability"] is not None else None,
-                "high_count": row["high_count"] or 0,
-                "medium_count": row["medium_count"] or 0,
-                "low_count": row["low_count"] or 0,
-                "high_rate": round((row["high_count"] or 0) / batch["row_count"], 4),
-                "model_sha256": version["artifact_sha256"] if version else None,
+                "average_probability": round(average, 4) if average is not None else None,
+                "high_count": high_count,
+                "medium_count": row.get("medium_count", 0),
+                "low_count": row.get("low_count", 0),
+                "high_rate": round(high_count / batch["row_count"], 4) if batch["row_count"] else 0.0,
+                "model_sha256": row.get("artifact_sha256"),
             })
     return batches
 
 
 def save_model_evaluation(database_path: str | Path, report: dict) -> int:
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
         with _transaction(connection):
             cursor = _execute(connection,
@@ -282,7 +315,7 @@ def save_model_evaluation(database_path: str | Path, report: dict) -> int:
 
 
 def list_model_evaluations(database_path: str | Path, limit: int = 12) -> list[dict]:
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
         rows = _execute(connection,
             """SELECT id, evaluated_at, source_name, artifact_sha256, evaluation_kind, metrics_json
@@ -293,7 +326,7 @@ def list_model_evaluations(database_path: str | Path, limit: int = 12) -> list[d
 
 
 def list_imports(database_path: str | Path, branch: str | None = None) -> list[dict]:
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
         if branch is None:
             rows = _execute(connection,
@@ -321,14 +354,14 @@ def _select_active_import(connection):
 
 
 def get_active_import(database_path: str | Path) -> dict | None:
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
         row = _select_active_import(connection)
     return dict(row) if row else None
 
 
 def get_import(database_path: str | Path, import_id: int) -> dict | None:
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
         row = _execute(connection,
             "SELECT id, filename, imported_at, row_count FROM dataset_imports WHERE id = ?",
@@ -339,7 +372,7 @@ def get_import(database_path: str | Path, import_id: int) -> dict | None:
 
 def load_active_batch(database_path: str | Path) -> tuple[dict, pd.DataFrame] | None:
     """Read metadata and analyzed products for the same import ID."""
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
         active = _select_active_import(connection)
         if active is None:
@@ -360,7 +393,7 @@ def load_active_analysis(database_path: str | Path) -> pd.DataFrame | None:
 
 
 def get_product_record(database_path: str | Path, import_id: int, row_number: int) -> dict | None:
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
         row = _execute(connection,
             """SELECT p.analyzed_json, i.filename, i.imported_at
@@ -375,7 +408,7 @@ def get_product_record(database_path: str | Path, import_id: int, row_number: in
 
 
 def get_product_reviews(database_path: str | Path, import_id: int, row_number: int) -> tuple[dict, list[dict]]:
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
         current = _execute(connection,
             "SELECT action_key, status, note, updated_at FROM recommendation_reviews WHERE import_id = ? AND row_number = ?",
@@ -393,7 +426,7 @@ def save_product_review(
     database_path: str | Path, import_id: int, row_number: int,
     action_key: str, status: str, note: str,
 ) -> None:
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
         with _transaction(connection):
             _execute(connection,
@@ -411,7 +444,7 @@ def save_product_review(
 
 
 def get_product_outcome(database_path: str | Path, import_id: int, row_number: int) -> tuple[dict | None, list[dict]]:
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
         current = _execute(connection,
             "SELECT * FROM product_outcomes WHERE import_id = ? AND row_number = ?",
@@ -429,7 +462,7 @@ def get_product_outcome(database_path: str | Path, import_id: int, row_number: i
 def save_product_outcome(database_path: str | Path, import_id: int, row_number: int, outcome: dict) -> None:
     columns = ("outcome_date", "sold_units", "donated_units", "redistributed_units", "wasted_units", "revenue_value", "waste_value", "note")
     values = tuple(outcome[column] for column in columns)
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
         with _transaction(connection):
             _execute(connection,
@@ -453,7 +486,7 @@ def save_product_outcome(database_path: str | Path, import_id: int, row_number: 
 
 
 def list_outcomes(database_path: str | Path, import_id: int, branch: str | None = None) -> tuple[list[dict], int]:
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
         rows = _execute(connection,
             """SELECT o.*, p.analyzed_json FROM product_outcomes AS o
@@ -480,7 +513,7 @@ def list_outcomes(database_path: str | Path, import_id: int, branch: str | None 
 
 
 def save_user(database_path: str | Path, username: str, password_hash: str, role: str, branch: str | None) -> None:
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
         with _transaction(connection):
             _execute(connection,
@@ -493,7 +526,7 @@ def save_user(database_path: str | Path, username: str, password_hash: str, role
 
 def create_signup_request(database_path: str | Path, username: str, password_hash: str, branch: str) -> bool:
     """Queue a branch account for review; never grant data access here."""
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
         with _transaction(connection):
             if _execute(connection, "SELECT 1 FROM users WHERE username = ?", (username,)).fetchone():
@@ -507,7 +540,7 @@ def create_signup_request(database_path: str | Path, username: str, password_has
 
 
 def list_signup_requests(database_path: str | Path) -> list[dict]:
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
         rows = _execute(connection,
             "SELECT id, username, branch, created_at FROM signup_requests ORDER BY id"
@@ -517,7 +550,7 @@ def list_signup_requests(database_path: str | Path) -> list[dict]:
 
 def resolve_signup_request(database_path: str | Path, request_id: int, approve: bool) -> bool:
     """Atomically approve as a branch user or discard a pending request."""
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
         with _transaction(connection):
             lock = "" if isinstance(connection, sqlite3.Connection) else " FOR UPDATE"
@@ -539,14 +572,14 @@ def resolve_signup_request(database_path: str | Path, request_id: int, approve: 
 
 
 def get_user_by_name(database_path: str | Path, username: str) -> dict | None:
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
         row = _execute(connection, "SELECT * FROM users WHERE username = ?", (username,)).fetchone()
     return dict(row) if row else None
 
 
 def get_user_by_id(database_path: str | Path, user_id: int) -> dict | None:
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
         row = _execute(connection, "SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
     return dict(row) if row else None
@@ -554,7 +587,7 @@ def get_user_by_id(database_path: str | Path, user_id: int) -> dict | None:
 
 def list_users(database_path: str | Path) -> list[dict]:
     """List account metadata without exposing password hashes to templates."""
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _ensure_team_schema(connection)
         rows = _execute(connection,
             "SELECT u.id, u.username, u.role, u.branch, u.created_at, p.full_name FROM users AS u LEFT JOIN team_profiles AS p ON p.user_id = u.id ORDER BY u.role, u.username"
@@ -563,7 +596,7 @@ def list_users(database_path: str | Path) -> list[dict]:
 
 
 def count_users(database_path: str | Path, role: str | None = None) -> int:
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _initialize(connection)
         if role is None:
             return _execute(connection, "SELECT COUNT(*) AS total FROM users").fetchone()["total"]
@@ -572,7 +605,7 @@ def count_users(database_path: str | Path, role: str | None = None) -> int:
 
 
 def save_team_invite(database_path: str | Path, code: str, branch: str, expires_at: int) -> None:
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _ensure_team_schema(connection)
         with _transaction(connection):
             _execute(connection, "INSERT INTO team_invites VALUES (?, ?, ?)",
@@ -585,7 +618,7 @@ class TeamJoinError(ValueError):
 
 def join_team(database_path: str | Path, code: str, username: str, full_name: str,
               password_hash: str, now: int) -> int:
-    with closing(_connect(database_path)) as connection:
+    with _connection(database_path) as connection:
         _ensure_team_schema(connection)
         with _transaction(connection):
             invite = _execute(connection,

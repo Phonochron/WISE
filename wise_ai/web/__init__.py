@@ -4,9 +4,10 @@ import os
 import secrets
 from datetime import timedelta
 
-from flask import Flask
+from flask import Flask, g
 
 from ..config import BASE_DIR, get_database_location, is_postgres_url
+from ..data_store import request_database_scope
 from . import accounts, api, operations
 from .access import access_control, security_headers
 
@@ -41,6 +42,18 @@ def create_app(config: dict | None = None) -> Flask:
     )
     if config is not None:
         app.config.update(config)
+
+    @app.before_request
+    def open_database_scope():
+        scope = request_database_scope()
+        scope.__enter__()
+        g.database_scope = scope
+
+    @app.teardown_request
+    def close_database_scope(_error):
+        scope = g.pop("database_scope", None)
+        if scope is not None:
+            scope.__exit__(None, None, None)
 
     app.before_request(access_control)
     app.after_request(security_headers)

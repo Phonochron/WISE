@@ -19,6 +19,19 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    const moreMenu = document.querySelector(".site-more");
+    if (moreMenu) {
+        document.addEventListener("click", (event) => {
+            if (moreMenu.open && !moreMenu.contains(event.target)) moreMenu.open = false;
+        });
+        moreMenu.addEventListener("keydown", (event) => {
+            if (event.key !== "Escape" || !moreMenu.open) return;
+            event.stopPropagation();
+            moreMenu.open = false;
+            moreMenu.querySelector("summary").focus();
+        });
+    }
+
     var uploadForm = document.getElementById("uploadForm");
     if (uploadForm) {
         var fileInput = document.getElementById("data-file");
