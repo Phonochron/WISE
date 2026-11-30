@@ -193,6 +193,14 @@ Simpan `WISE_SECRET_KEY` di secret manager atau konfigurasi lingkungan yang pers
 
 Mode `python app.py` tetap untuk pengembangan lokal dan, bila `WISE_AUTH_REQUIRED` tidak diatur, tidak memerlukan login. Jangan membuka mode ini ke jaringan publik. Pada mode autentikasi, admin bisa melihat semua cabang dan melakukan impor/ekspor; akun cabang hanya bisa melihat data cabangnya serta mencatat keputusan dan hasil produk pada batch aktif. Periksa hak akses dan data cabang lagi sebelum penggunaan nyata. Database SQLite di `instance/` harus dicadangkan dan dibatasi aksesnya pada sistem operasi.
 
+### Coba Demo dan Masuk Tim
+
+Buka **Coba Demo** di beranda untuk melihat ringkasan, filter, dan detail produk dari dataset contoh. Stok yang diimpor hanya tersedia di halaman tim melalui akses akun.
+
+Pengelola membuka **Kelola akses**, membuat kode undangan yang terikat ke cabang, lalu membagikannya kepada petugas. Petugas memilih **Masuk Tim ? Gabung Tim**, mengisi kode, nama lengkap, nama pengguna, dan kata sandi. Kode berlaku tujuh hari, hanya untuk satu akun, dan pengguna langsung masuk setelah berhasil. Permintaan dari formulir pendaftaran lama masih tersedia di halaman admin.
+
+Pada database lama, WISE menambahkan tabel undangan dan profil saat menu Kelola akses atau pendaftaran tim pertama kali digunakan. Jika koneksi aplikasi tidak memiliki izin membuat tabel, jalankan `python migrate_database.py` dengan koneksi PostgreSQL yang memiliki izin tersebut.
+
 ### Deploy Flask ke Vercel
 
 Vercel menjalankan `app.py` sebagai satu Flask Function. Aset antarmuka berada di `public/static/` dan tetap menggunakan URL `/static/?`. Model dan dataset contoh disertakan dalam deployment. Mode Vercel mengaktifkan login serta cookie HTTPS dan memakai PostgreSQL untuk data operasional.

@@ -136,7 +136,8 @@ class OperationalAccessTests(unittest.TestCase):
     def test_public_landing_signup_requires_admin_approval(self):
         landing = self.client.get("/")
         self.assertEqual(landing.status_code, 200)
-        self.assertIn(b'href="/signup"', landing.data)
+        self.assertIn(b'href="/demo"', landing.data)
+        self.assertNotIn(b'href="/signup"', landing.data)
         self.assertIn(b'href="/login"', landing.data)
         self.assertNotIn(b'href="/dashboard"', landing.data)
         self.assertEqual(self.client.get("/dashboard").status_code, 302)

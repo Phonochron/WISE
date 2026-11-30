@@ -11,9 +11,10 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from ..config import is_postgres_url
 from ..data_store import (
-    clear_auth_attempts, create_signup_request, get_active_import, get_user_by_name, list_imports,
-    list_model_evaluations, list_signup_requests, list_users, record_auth_attempt, resolve_signup_request, save_user,
+    TeamJoinError, clear_auth_attempts, create_signup_request, get_active_import, get_user_by_name, list_imports,
+    list_model_evaluations, list_signup_requests, list_users, record_auth_attempt, resolve_signup_request, save_team_invite, save_user,
 )
+from ..data_store import join_team as redeem_team_invite
 from .access import client_rate_key, is_admin
 
 bp = Blueprint("accounts", __name__)
@@ -61,7 +62,7 @@ def login():
     key = client_rate_key()
     if not _allow_attempt(key):
         return render_template("login.html", login_token=token, error="Terlalu banyak percobaan. Coba lagi dalam 5 menit."), 429
-    username = request.form.get("username", "")[:80]
+    username = request.form.get("username", "").strip()[:80]
     password = request.form.get("password", "")
     user = get_user_by_name(current_app.config["DATABASE_PATH"], username)
     if user is None or len(password) > 1024 or not check_password_hash(user["password_hash"], password):
@@ -113,6 +114,46 @@ def signup():
     return render_template("signup.html", signup_token=token, error=error), 400
 
 
+@bp.route("/join", methods=["GET", "POST"])
+def join_team():
+    if not current_app.config["AUTH_REQUIRED"]:
+        return redirect(url_for("operations.index"))
+    if request.method == "GET":
+        session["join_token"] = secrets.token_urlsafe(32)
+        return render_template("join.html", token=session["join_token"])
+    token = request.form.get("join_token", "")
+    if not token or not secrets.compare_digest(token, session.get("join_token", "")):
+        abort(400)
+    if not _allow_attempt("join:" + client_rate_key()):
+        return render_template("join.html", token=token, error="Terlalu banyak percobaan. Coba lagi dalam 5 menit."), 429
+    code = request.form.get("code", "").strip()
+    full_name = request.form.get("full_name", "").strip()
+    username = request.form.get("username", "").strip()
+    password = request.form.get("password", "")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{32}", code):
+        error = "Masukkan kode undangan dari pengelola cabang."
+    elif not 1 <= len(full_name) <= 120 or not full_name.isprintable():
+        error = "Masukkan nama lengkap hingga 120 karakter."
+    elif not re.fullmatch(r"[A-Za-z0-9_.-]{3,80}", username):
+        error = "Gunakan 3?80 huruf, angka, titik, garis bawah, atau tanda hubung untuk nama pengguna."
+    elif not 12 <= len(password) <= 1024:
+        error = "Gunakan kata sandi minimal 12 karakter."
+    else:
+        try:
+            user_id = redeem_team_invite(
+                current_app.config["DATABASE_PATH"], code, username, full_name,
+                generate_password_hash(password), int(time.time()),
+            )
+        except TeamJoinError as exc:
+            error = str(exc)
+        else:
+            session.clear()
+            session["user_id"] = user_id
+            session.permanent = True
+            return redirect(url_for("operations.dashboard"), code=303)
+    return render_template("join.html", token=token, error=error, full_name=full_name, username=username), 400
+
+
 @bp.route("/logout", methods=["POST"])
 def logout():
     token = request.form.get("review_token", "")
@@ -150,10 +191,10 @@ def account():
                            review_token=session["review_token"]), 400 if error else 200
 
 
-def _admin_page(error: str | None = None, status: int = 200):
+def _admin_page(error: str | None = None, status: int = 200, invite_code: str | None = None):
     database = current_app.config["DATABASE_PATH"]
     return render_template(
-        "admin.html", users=list_users(database), signup_requests=list_signup_requests(database),
+        "admin.html", invite_code=invite_code, users=list_users(database), signup_requests=list_signup_requests(database),
         imports=list_imports(database)[:5],
         evaluations=list_model_evaluations(database, limit=5),
         active_import=get_active_import(database), review_token=session["review_token"],
@@ -209,3 +250,19 @@ def admin_resolve_signup(request_id: int):
     if not resolve_signup_request(current_app.config["DATABASE_PATH"], request_id, decision == "approve"):
         abort(404)
     return redirect(url_for("accounts.admin", reviewed=1))
+
+
+
+@bp.route("/admin/invites", methods=["POST"])
+def admin_create_invite():
+    if not current_app.config["AUTH_REQUIRED"] or not is_admin():
+        abort(403)
+    token = request.form.get("review_token", "")
+    if not token or not secrets.compare_digest(token, session.get("review_token", "")):
+        abort(400)
+    branch = request.form.get("branch", "").strip()
+    if not 1 <= len(branch) <= 120 or not branch.isprintable():
+        return _admin_page("Isi nama cabang sesuai data stok.", 400)
+    code = secrets.token_urlsafe(24)
+    save_team_invite(current_app.config["DATABASE_PATH"], code, branch, int(time.time()) + 7 * 86400)
+    return _admin_page(invite_code=code)

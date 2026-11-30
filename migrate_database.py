@@ -9,13 +9,13 @@ from pathlib import Path
 from psycopg import connect, sql
 
 from wise_ai.config import is_postgres_url
-from wise_ai.data_store import initialize_postgres
+from wise_ai.data_store import TEAM_SCHEMA_LOCK, initialize_postgres
 
 
 TABLES = (
     "dataset_imports", "product_records", "recommendation_reviews", "review_events",
     "product_outcomes", "outcome_events", "users", "signup_requests",
-    "import_model_versions", "model_evaluations",
+    "import_model_versions", "model_evaluations", "team_invites", "team_profiles",
 )
 IDENTITY_TABLES = {
     "dataset_imports", "review_events", "outcome_events", "users", "signup_requests", "model_evaluations",
@@ -58,7 +58,7 @@ def copy_sqlite(source_path: Path, target) -> None:
 
 def prepare_database(database_url: str, source_path: Path | None = None) -> None:
     with connect(database_url, prepare_threshold=None) as target:
-        target.execute("SELECT pg_advisory_xact_lock(8472641)")
+        target.execute("SELECT pg_advisory_xact_lock(%s)", (TEAM_SCHEMA_LOCK,))
         initialize_postgres(target)
         if source_path is not None:
             copy_sqlite(source_path, target)

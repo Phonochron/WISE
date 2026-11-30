@@ -10,12 +10,12 @@
     <div class="hero-actions">
       <a href="#cek-risiko" class="btn btn-primary hero-primary">Cek risiko produk <span aria-hidden="true">↓</span></a>
       {% if config.AUTH_REQUIRED and not g.user %}
-      <a href="{{ url_for('accounts.signup') }}" class="btn hero-secondary">Daftar akun</a>
+      <a href="{{ url_for('accounts.login') }}" class="btn hero-secondary">Masuk Tim</a>
       {% else %}
       <a href="{{ url_for('operations.dashboard') }}" class="btn hero-secondary">Buka ringkasan stok <span aria-hidden="true">↗</span></a>
       {% endif %}
     </div>
-    {% if config.AUTH_REQUIRED and not g.user %}<p class="hero-note">Akses data cabang diberikan setelah akun disetujui admin.</p>{% endif %}
+    {% if config.AUTH_REQUIRED and not g.user %}<p class="hero-note">Coba data contoh tanpa akun, atau masuk untuk melihat stok cabang Anda.</p>{% endif %}
   </div>
   <div class="hero-visual"><img src="{{ url_for('static', filename='img/retail-stock.jpg') }}" alt="" width="960" height="1200" fetchpriority="high"></div>
 </section>

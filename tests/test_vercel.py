@@ -17,9 +17,9 @@ from test_import_flow import sample_dataframe
 from wise_ai.config import FEATURE_COLUMNS
 from wise_ai.data_store import (
     clear_auth_attempts, create_signup_request, get_active_import, get_product_outcome,
-    get_product_reviews, list_prediction_summaries, list_signup_requests, record_auth_attempt,
+    get_product_reviews, join_team, list_prediction_summaries, list_signup_requests, record_auth_attempt,
     resolve_signup_request, save_model_evaluation, save_product_outcome, save_product_review,
-    save_user,
+    save_team_invite, save_user,
 )
 from wise_ai.web import create_app
 
@@ -100,6 +100,11 @@ class PostgresParityTests(unittest.TestCase):
             save_product_outcome(target, import_id, 0, {**outcome, "sold_units": 6})
             self.assertEqual(get_product_outcome(target, import_id, 0)[0]["sold_units"], 6)
 
+            with connect(target) as connection:
+                connection.execute("DROP TABLE team_profiles, team_invites")
+            save_team_invite(target, "fixture-code", "Jakarta", 200)
+            invited_id = join_team(target, "fixture-code", "invited", "Petugas Jakarta", "unused-hash", 100)
+            self.assertGreater(invited_id, 1)
             request_id = list_signup_requests(target)[0]["id"]
             self.assertTrue(resolve_signup_request(target, request_id, True))
             client = create_app({"DATABASE_PATH": target, "AUTH_REQUIRED": True}).test_client()

@@ -31,7 +31,11 @@
     <button class="site-menu-button btn btn-outline-primary btn-sm" type="button" id="menu-toggle" aria-controls="site-menu" aria-expanded="false" hidden>Menu <span aria-hidden="true">☰</span></button>
     <ul class="site-menu" id="site-menu">
       {{ nav_item('operations.index', 'Beranda') }}
-      {% if not config.AUTH_REQUIRED or g.user %}
+      {% if g.demo %}
+        {{ nav_item('operations.dashboard', 'Ringkasan demo') }}
+        {{ nav_item('operations.products', 'Produk contoh', ('operations.product_detail',)) }}
+        {% if config.AUTH_REQUIRED %}{{ nav_item('accounts.login', 'Masuk Tim', emphasis=true) }}{% endif %}
+      {% elif not config.AUTH_REQUIRED or g.user %}
         {{ nav_item('operations.dashboard', 'Ringkasan stok') }}
         {{ nav_item('operations.products', 'Daftar produk', ('operations.product_detail',)) }}
         {{ nav_item('operations.reports', 'Laporan hasil') }}
@@ -43,8 +47,8 @@
           <li><form action="{{ url_for('accounts.logout') }}" method="post"><input type="hidden" name="review_token" value="{{ session.review_token }}"><button class="nav-link" type="submit">Keluar</button></form></li>
         {% endif %}
       {% else %}
-        {{ nav_item('accounts.login', 'Masuk') }}
-        {{ nav_item('accounts.signup', 'Daftar akun', emphasis=true) }}
+        <li><a class="nav-link" href="{{ url_for('operations.dashboard', demo=True) }}">Coba Demo</a></li>
+        {{ nav_item('accounts.login', 'Masuk Tim', emphasis=true) }}
       {% endif %}
     </ul>
   </div>

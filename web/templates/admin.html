@@ -11,6 +11,17 @@
   <div class="card summary-tile"><span>Evaluasi tersimpan</span><strong>{{ evaluations|length }}</strong><small>Hingga 5 evaluasi terbaru ditampilkan</small></div>
 </div>
 <div class="admin-actions"><a class="btn btn-primary" href="{{ url_for('operations.upload') }}">Impor stok</a><a class="btn btn-outline-primary" href="{{ url_for('operations.model_monitoring') }}">Pantau prediksi</a><a class="btn btn-outline-primary" href="{{ url_for('operations.dashboard') }}">Buka ringkasan stok</a></div>
+<section class="card detail-panel admin-activity" aria-labelledby="invite-title">
+  <h2 id="invite-title">Undang petugas cabang</h2>
+  <p>Gunakan nama cabang sesuai kolom Branch. Kode berlaku tujuh hari dan hanya bisa digunakan sekali.</p>
+  {% if invite_code %}<div class="alert alert-success" role="status">Bagikan kode ini kepada petugas: <code id="new-invite-code">{{ invite_code }}</code></div>{% endif %}
+  <form action="{{ url_for('accounts.admin_create_invite') }}" method="post">
+    <input type="hidden" name="review_token" value="{{ review_token }}">
+    <label class="form-label" for="invite-branch">Cabang kerja</label>
+    <input class="form-control" id="invite-branch" name="branch" maxlength="120" required>
+    <button class="btn btn-primary mt-3" type="submit">Buat kode undangan</button>
+  </form>
+</section>
 <section class="card detail-panel admin-activity" aria-labelledby="signup-title">
   <span class="eyebrow">PERSETUJUAN AKUN</span><h2 id="signup-title">Pendaftaran menunggu tinjauan ({{ signup_requests|length }})</h2>
   <p>Pastikan cabang pendaftar sesuai dengan data dan orangnya berwenang sebelum menyetujui.</p>
@@ -31,7 +42,7 @@
       <button class="btn btn-primary" type="submit">Simpan akun</button>
     </form>
   </section>
-  <section class="card detail-panel" aria-labelledby="users-title"><span class="eyebrow">AKUN SAAT INI</span><h2 id="users-title">Daftar pengguna</h2><div class="table-responsive"><table class="table"><thead><tr><th>Username</th><th>Peran</th><th>Cabang</th></tr></thead><tbody>{% for user in users %}<tr><td>{{ user.username }}</td><td>{{ 'Admin' if user.role == 'admin' else 'Petugas cabang' }}</td><td>{{ user.branch or 'Semua cabang' }}</td></tr>{% endfor %}</tbody></table></div></section>
+  <section class="card detail-panel" aria-labelledby="users-title"><span class="eyebrow">AKUN SAAT INI</span><h2 id="users-title">Daftar pengguna</h2><div class="table-responsive"><table class="table"><thead><tr><th>Username</th><th>Peran</th><th>Cabang</th></tr></thead><tbody>{% for user in users %}<tr><td>{{ user.username }}{% if user.full_name %}<br><small>{{ user.full_name }}</small>{% endif %}</td><td>{{ 'Admin' if user.role == 'admin' else 'Petugas cabang' }}</td><td>{{ user.branch or 'Semua cabang' }}</td></tr>{% endfor %}</tbody></table></div></section>
 </div>
 <section class="card detail-panel admin-activity"><span class="eyebrow">AKTIVITAS DATA</span><h2>Impor terbaru</h2>{% if imports %}<div class="table-responsive"><table class="table"><thead><tr><th>Batch</th><th>File</th><th>Waktu (UTC)</th><th>Produk</th></tr></thead><tbody>{% for item in imports %}<tr><td>#{{ item.id }}</td><td>{{ item.filename }}</td><td>{{ item.imported_at }}</td><td>{{ item.row_count }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p>Belum ada data yang diimpor.</p>{% endif %}</section>
 {% endblock %}

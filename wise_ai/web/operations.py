@@ -26,6 +26,13 @@ from .batch import load_processed_batch, load_processed_data, load_sample_analys
 
 bp = Blueprint("operations", __name__)
 DASHBOARD_PREVIEW_SIZE = 20
+DEMO_ENDPOINTS = {"operations.dashboard", "operations.products", "operations.product_detail"}
+
+
+@bp.app_url_defaults
+def keep_demo_links(endpoint, values):
+    if endpoint in DEMO_ENDPOINTS:
+        values.setdefault("demo", bool(g.get("demo")))
 
 
 @bp.route("/health")
@@ -38,8 +45,9 @@ def index():
     return render_template("index.html")
 
 
-@bp.route("/dashboard")
-def dashboard():
+@bp.route("/demo", defaults={"demo": True})
+@bp.route("/dashboard", defaults={"demo": False})
+def dashboard(demo=False):
     """
     Halaman dashboard utama WISE AI:
     - KPI ringkasan
@@ -75,8 +83,9 @@ def dashboard():
     )
 
 
-@bp.route("/products")
-def products():
+@bp.route("/demo/products", defaults={"demo": True})
+@bp.route("/products", defaults={"demo": False})
+def products(demo=False):
     active_import, data = load_processed_batch()
     df = branch_scope(data)
     query = request.args.get("q", "").strip()[:100]
@@ -127,8 +136,9 @@ def _get_product_page_data(import_id: int, row_number: int) -> tuple[dict, str]:
     return stored["product"], stored["filename"]
 
 
-@bp.route("/products/<int:import_id>/<int:row_number>")
-def product_detail(import_id: int, row_number: int):
+@bp.route("/demo/products/<int:row_number>", defaults={"import_id": 0, "demo": True})
+@bp.route("/products/<int:import_id>/<int:row_number>", defaults={"demo": False})
+def product_detail(import_id: int, row_number: int, demo=False):
     product, source_name = _get_product_page_data(import_id, row_number)
     check_product_scope(product)
     actions = recommended_actions(product)
@@ -138,16 +148,16 @@ def product_detail(import_id: int, row_number: int):
     else:
         reviews, history = get_product_reviews(current_app.config["DATABASE_PATH"], import_id, row_number)
         outcome, outcome_history = get_product_outcome(current_app.config["DATABASE_PATH"], import_id, row_number)
-    if "review_token" not in session:
+    if not demo and "review_token" not in session:
         session["review_token"] = secrets.token_urlsafe(32)
-    active_import = get_active_import(current_app.config["DATABASE_PATH"])
+    active_import = None if demo else get_active_import(current_app.config["DATABASE_PATH"])
     return render_template(
         "product_detail.html", product=product, source_name=source_name, actions=actions,
         reviews=reviews, history=history, risk_labels=RISK_LABELS,
         review_labels=REVIEW_LABELS, action_labels=ACTION_LABELS,
         import_id=import_id, row_number=row_number,
         can_review=bool(active_import and active_import["id"] == import_id),
-        review_token=session["review_token"],
+        review_token=session.get("review_token"),
         saved=request.args.get("saved") == "1",
         outcome=outcome, outcome_history=outcome_history,
         outcome_saved=request.args.get("outcome_saved") == "1",

@@ -2,8 +2,8 @@
 {% block title %}Masuk{% endblock %}
 {% block content %}
 <div class="login-wrap card detail-panel">
-  <h1>Masuk ke WISE AI</h1>
-  <p>Gunakan akun yang sudah disetujui admin untuk melihat data stok sesuai akses Anda.</p>
+  <h1>Masuk Tim</h1>
+  <p>Masuk dengan akun tim untuk melihat stok sesuai akses cabang Anda.</p>
   {% if request.args.get('registered') %}<div class="alert alert-success" role="status">Pendaftaran diterima. Tunggu persetujuan admin sebelum masuk.</div>{% endif %}
   {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
   <form method="post" action="{{ url_for('accounts.login') }}">
@@ -14,6 +14,6 @@
     <input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required>
     <button class="btn btn-primary mt-4" type="submit">Masuk</button>
   </form>
-  <p class="mt-4 mb-0">Belum punya akun? <a href="{{ url_for('accounts.signup') }}">Daftar akun</a></p>
+  <p class="mt-4 mb-0">Punya kode undangan? <a href="{{ url_for('accounts.join_team') }}">Gabung Tim</a></p>
 </div>
 {% endblock %}

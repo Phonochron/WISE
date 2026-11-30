@@ -3,7 +3,7 @@
 from threading import Lock
 
 import pandas as pd
-from flask import current_app
+from flask import current_app, g
 
 from ..config import MODEL_PATH, RAW_DATA_PATH
 from ..data_preprocessing import load_raw_data
@@ -31,6 +31,8 @@ def load_sample_analysis() -> pd.DataFrame:
 
 def load_processed_batch() -> tuple[dict | None, pd.DataFrame]:
     """Load the active import or use the bundled sample without import metadata."""
+    if g.get("demo"):
+        return None, load_sample_analysis()
     batch = load_active_batch(current_app.config["DATABASE_PATH"])
     if batch is not None:
         return batch

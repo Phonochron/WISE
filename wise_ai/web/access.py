@@ -12,7 +12,7 @@ from ..data_store import get_user_by_id
 
 
 def is_admin() -> bool:
-    return not current_app.config["AUTH_REQUIRED"] or bool(g.user and g.user["role"] == "admin")
+    return not g.demo and (not current_app.config["AUTH_REQUIRED"] or bool(g.user and g.user["role"] == "admin"))
 
 
 def client_rate_key() -> str:
@@ -28,13 +28,13 @@ def client_rate_key() -> str:
 
 
 def branch_scope(frame: pd.DataFrame) -> pd.DataFrame:
-    if current_app.config["AUTH_REQUIRED"] and g.user["role"] == "branch":
+    if not g.demo and current_app.config["AUTH_REQUIRED"] and g.user["role"] == "branch":
         return frame.loc[frame["Branch"] == g.user["branch"]].copy()
     return frame
 
 
 def check_product_scope(product: dict) -> None:
-    if current_app.config["AUTH_REQUIRED"] and g.user["role"] == "branch" and product.get("Branch") != g.user["branch"]:
+    if not g.demo and current_app.config["AUTH_REQUIRED"] and g.user["role"] == "branch" and product.get("Branch") != g.user["branch"]:
         abort(404)
 
 
@@ -42,13 +42,14 @@ def access_control():
     g.started_at = time.perf_counter()
     g.csp_nonce = secrets.token_urlsafe(16)
     g.user = None
+    g.demo = bool(request.view_args and request.view_args.get("demo"))
     if request.path == "/api/predict" and request.content_length is not None and request.content_length > 8192:
         return jsonify({"error": "Prediction payload exceeds 8 KB"}), 413
-    if request.path in {"/login", "/signup"} and request.method == "POST" and request.content_length is not None and request.content_length > 4096:
+    if request.path in {"/login", "/signup", "/join"} and request.method == "POST" and request.content_length is not None and request.content_length > 4096:
         abort(413)
-    if not current_app.config["AUTH_REQUIRED"]:
+    if g.demo or not current_app.config["AUTH_REQUIRED"]:
         return None
-    if request.endpoint in {"static", "accounts.login", "accounts.signup", "operations.health", "api.api_predict"}:
+    if request.endpoint in {"static", "accounts.login", "accounts.signup", "accounts.join_team", "operations.health", "api.api_predict"}:
         return None
     user_id = session.get("user_id")
     if isinstance(user_id, int):

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Gabung Tim{% endblock %}
+{% block content %}
+<div class="login-wrap card detail-panel">
+  <h1>Gabung Tim</h1>
+  <p>Masukkan kode dari pengelola cabang. Setelah membuat akun, Anda langsung masuk ke stok cabang Anda.</p>
+  {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" action="{{ url_for('accounts.join_team') }}">
+    <input type="hidden" name="join_token" value="{{ token }}">
+    <label class="form-label" for="invite-code">Kode undangan</label>
+    <input class="form-control" id="invite-code" name="code" autocomplete="off" minlength="32" maxlength="32" required>
+    <label class="form-label mt-3" for="full-name">Nama lengkap</label>
+    <input class="form-control" id="full-name" name="full_name" value="{{ full_name or '' }}" maxlength="120" autocomplete="name" required>
+    <label class="form-label mt-3" for="join-username">Nama pengguna untuk masuk</label>
+    <input class="form-control" id="join-username" name="username" value="{{ username or '' }}" minlength="3" maxlength="80" pattern="[A-Za-z0-9_.\-]+" placeholder="Contoh: andrew.wijaya" autocomplete="username" required>
+    <label class="form-label mt-3" for="join-password">Kata sandi (minimal 12 karakter)</label>
+    <input class="form-control" id="join-password" name="password" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required>
+    <button class="btn btn-primary mt-4" type="submit">Buat akun dan masuk</button>
+  </form>
+  <p class="mt-4 mb-0">Sudah punya akun? <a href="{{ url_for('accounts.login') }}">Masuk Tim</a></p>
+</div>
+{% endblock %}

@@ -25,7 +25,7 @@
     <strong>Dataset contoh bawaan</strong><span class="source-detail">Ringkasan memakai contoh stok sampai data toko diimpor.</span>
   {% endif %}
   </div>
-  {% if not config.AUTH_REQUIRED or g.user.role == 'admin' %}<div class="source-actions"><a href="{{ url_for('operations.export') }}" class="btn btn-sm btn-outline-primary">Unduh hasil</a><a href="{{ url_for('operations.upload') }}" class="btn btn-sm btn-primary">Impor stok</a></div>{% endif %}
+  {% if not g.demo and (not config.AUTH_REQUIRED or g.user.role == 'admin') %}<div class="source-actions"><a href="{{ url_for('operations.export') }}" class="btn btn-sm btn-outline-primary">Unduh hasil</a><a href="{{ url_for('operations.upload') }}" class="btn btn-sm btn-primary">Impor stok</a></div>{% endif %}
 </div>
 
 <div class="row g-3 mb-3">

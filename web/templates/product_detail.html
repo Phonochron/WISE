@@ -21,7 +21,7 @@
 <div class="product-detail-layout">
   <section class="card detail-panel" aria-labelledby="recommendations-title">
     <div class="detail-panel-heading"><h2 id="recommendations-title">Saran tindakan</h2><p>Tinjau saran sesuai kondisi produk dan kebijakan toko. Catat keputusan Anda di bawah.</p></div>
-    {% if not can_review %}<div class="alert alert-info">Keputusan dapat dicatat pada produk dari impor aktif. <a class="alert-link" href="{{ url_for('operations.products') }}">Buka daftar produk aktif</a>.</div>{% endif %}
+    {% if g.demo %}<div class="alert alert-info">Produk contoh untuk mencoba WISE AI.</div>{% elif not can_review %}<div class="alert alert-info">Keputusan dapat dicatat pada produk dari impor aktif. <a class="alert-link" href="{{ url_for('operations.products') }}">Buka daftar produk aktif</a>.</div>{% endif %}
     {% for action in actions %}
     {% set review = reviews.get(action.key) %}
     <article class="recommendation-item">
@@ -46,6 +46,7 @@
   </aside>
 </div>
 
+{% if not g.demo %}
 <section class="card detail-panel outcome-panel" id="hasil-operasional">
   <span class="eyebrow">HASIL OPERASIONAL</span>
   <h2>Catat hasil produk</h2>
@@ -66,4 +67,5 @@
   {% if outcome %}<div class="outcome-current"><strong>Catatan saat ini · {{ outcome.outcome_date }}</strong><span>{{ outcome.sold_units }} terjual · {{ outcome.donated_units }} donasi · {{ outcome.redistributed_units }} dipindahkan · {{ outcome.wasted_units }} terbuang</span></div>{% endif %}
   {% if outcome_history %}<details class="outcome-history"><summary>Riwayat perubahan ({{ outcome_history|length }})</summary><ol>{% for event in outcome_history %}<li>{{ event.recorded_at }} UTC · {{ event.outcome_date }} · {{ event.sold_units }} terjual · {{ event.donated_units }} donasi · {{ event.redistributed_units }} dipindahkan · {{ event.wasted_units }} terbuang{% if event.note %} · {{ event.note }}{% endif %}</li>{% endfor %}</ol></details>{% endif %}
 </section>
+{% endif %}
 {% endblock %}

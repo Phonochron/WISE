@@ -3,7 +3,8 @@
 
 {% block content %}
 <div class="page-heading product-page-heading">
-  <h1>Daftar produk</h1>
+  <h1>{{ "Produk contoh" if g.demo else "Daftar produk" }}</h1>
+  {% if g.demo %}<p>Dataset contoh bawaan WISE AI.</p>{% endif %}
   <p>Cari nama atau ID produk. Saring menurut cabang, kategori, atau risiko untuk menemukan stok yang perlu ditinjau.</p>
 </div>
 
