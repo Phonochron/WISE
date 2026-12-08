@@ -1,5 +1,13 @@
 # WISE AI
 
+> **Food-waste risk estimation and operational review for retail teams.**
+
+[Live demo](https://wise-bay.vercel.app/) · [Features](#fitur-yang-tersedia) · [Local setup](#menjalankan-secara-lokal) · [Limitations](#batasan-implementasi-saat-ini)
+
+WISE AI combines stock and sales inputs with a saved machine-learning model, rule-based recommendations, and manual staff review. Its sample-data prototype supports exploration and record keeping; independent operational validation and evidence of waste reduction are not yet available.
+
+**Stack:** Python · Flask · XGBoost · pandas · SQLite
+
 **Waste Intelligence System for Efficiency** adalah prototipe aplikasi web untuk membantu supermarket dan pasar modern mengidentifikasi produk yang berisiko menjadi *food waste*. Aplikasi mengolah data stok dan penjualan, memperkirakan probabilitas *waste* dengan model machine learning, lalu menyajikan rekomendasi tindakan dan ringkasan analitik bagi pengelola.
 
 > **Status proyek:** prototipe dengan alur data, peninjauan rekomendasi, pencatatan hasil manual, mode operasional dengan login dan akses cabang, serta pemantauan distribusi prediksi. Evaluasi berlabel tersedia sebagai alat CLI, tetapi belum ada hasil validasi independen pada data operasional. Mode lokal tetap terbuka untuk demo; `serve.py` mewajibkan autentikasi dan konfigurasi keamanan.
